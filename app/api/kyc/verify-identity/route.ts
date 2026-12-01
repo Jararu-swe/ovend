@@ -1,5 +1,6 @@
 import { auth } from '@/auth';
 import { verifyProTierIdentity } from '@/app/lib/kyc';
+import { checkRateLimit, rateLimitResponse } from '@/app/lib/rate-limit';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -9,6 +10,11 @@ export async function POST(request: Request) {
 
     if (!vendorId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`kyc-id:${vendorId}`, 5, 60 * 60 * 1000);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.resetInSeconds);
     }
 
     const { idType, idNumber, dob } = await request.json();

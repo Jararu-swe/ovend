@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { sql } from "@/app/lib/db";
+import { canRequestPayout } from "@/app/lib/kyc";
 
 export async function POST(request: Request) {
   try {
@@ -22,20 +23,39 @@ export async function POST(request: Request) {
       });
     }
 
-    // Fetch payout details
-    const payoutData = await sql`
-      SELECT * FROM payouts
+    // Atomically claim the pending payout so concurrent calls cannot double-pay
+    const claimed = await sql`
+      UPDATE payouts
+      SET status = 'processing'
       WHERE id = ${payoutId} AND vendor_id = ${vendorId} AND status = 'pending'
+      RETURNING *
     `;
 
-    if (!payoutData.length) {
+    if (!claimed.length) {
       return new Response(
         JSON.stringify({ error: "Payout not found or already processed" }),
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
 
-    const payout = payoutData[0];
+    const payout = claimed[0];
+
+    // Enforce KYC, suspension status, cooldown, and tier limits before initiating transfer
+    const kycCheck = await canRequestPayout(
+      vendorId,
+      Number(payout.requested_amount || payout.net_amount || 0),
+    );
+    if (!kycCheck.allowed) {
+      await sql`
+        UPDATE payouts
+        SET status = 'failed', failed_reason = ${kycCheck.reason || "Compliance check failed"}
+        WHERE id = ${payoutId}
+      `;
+      return new Response(JSON.stringify({ error: kycCheck.reason }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     // Initiate Paystack transfer
     const transferResponse = await fetch("https://api.paystack.co/transfer", {
@@ -45,22 +65,21 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        source: "balance", // Transfer from your Paystack balance
-        type: "nuban", // Bank account transfer
-        amount: Math.floor(Number(payout.net_amount) * 100), // Convert to kobo
-        recipient: payout.paystack_recipient_code, // Recipient code from validation
+        source: "balance",
+        type: "nuban",
+        amount: Math.floor(Number(payout.net_amount) * 100),
+        recipient: payout.paystack_recipient_code,
         reason: `Payout - Payout ID: ${payout.id}`,
-        reference: `PAYOUT-${payout.id}-${Date.now()}`, // Unique reference
+        reference: `PAYOUT-${payout.id}-${Date.now()}`,
       }),
     });
 
     const transferData = await transferResponse.json();
 
     if (!transferResponse.ok) {
-      // Update payout status to failed
       await sql`
         UPDATE payouts
-        SET status = 'failed', failed_reason = ${transferData.message}
+        SET status = 'failed', failed_reason = ${transferData.message || "Transfer initiation failed"}
         WHERE id = ${payoutId}
       `;
 
@@ -72,10 +91,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // Update payout with Paystack transfer reference
+    // Store Paystack transfer code
     await sql`
       UPDATE payouts
-      SET status = 'processing', paystack_transfer_code = ${transferData.data.transfer_code}
+      SET paystack_transfer_code = ${transferData.data.transfer_code}
       WHERE id = ${payoutId}
     `;
 

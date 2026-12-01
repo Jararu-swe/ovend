@@ -10,16 +10,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendEmail } from '@/app/lib/notifications';
 import { auth } from '@/auth';
+import { isAdminUser } from '@/app/lib/kyc-admin';
 
 export async function POST(req: NextRequest) {
   try {
-    // Only allow authenticated users to test email
+    // Only allow platform admins to send test emails
     const session = await auth();
     
-    if (!session?.user?.email) {
+    if (!session?.user?.id || !session?.user?.email) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
+      );
+    }
+
+    const admin = await isAdminUser(session.user.id);
+    if (!admin) {
+      return NextResponse.json(
+        { error: 'Forbidden: Admin access required' },
+        { status: 403 }
       );
     }
     

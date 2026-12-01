@@ -694,6 +694,9 @@ export default function Storefront({
         ref: `OVD-${Date.now()}`,
         channels,
         metadata: {
+          type: "order",
+          vendorId: vendor.id,
+          customerEmail,
           delivery_latitude: deliveryLocation?.lat,
           delivery_longitude: deliveryLocation?.lng,
           delivery_address_details: deliveryLocation?.details,
@@ -710,6 +713,9 @@ export default function Storefront({
             .then((res) => res.json())
             .then((data) => {
               if (data.success) {
+                if (customerEmail) {
+                  formData.set("customer_email", customerEmail);
+                }
                 if (deliveryLocation) {
                   formData.append(
                     "delivery_latitude",

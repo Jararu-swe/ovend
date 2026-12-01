@@ -165,6 +165,40 @@ export function formatComplianceLog(eventType: string, severity: string, rawDeta
         ],
       };
 
+    case 'payout_blocked_suspended':
+      return {
+        title: 'Payout Blocked (Account Suspended)',
+        badge: { label: 'Blocked', variant: 'danger' },
+        summary: `Suspended account attempted payout of ₦${Number(details.requestedAmountNaira || 0).toLocaleString()}.`,
+        details: [
+          { label: 'Account Status', value: details.accountStatus || 'suspended' },
+          { label: 'Amount Requested', value: `₦${Number(details.requestedAmountNaira || 0).toLocaleString()}` },
+        ],
+      };
+
+    case 'chargeback_dispute_opened':
+      return {
+        title: 'Chargeback Dispute Opened',
+        badge: { label: 'Critical', variant: 'danger' },
+        summary: `Paystack dispute opened for transaction ${details.reference || 'unknown'} (₦${(Number(details.amountKobo || 0) / 100).toLocaleString()}).`,
+        details: [
+          { label: 'Reference', value: details.reference || '—' },
+          { label: 'Order ID', value: details.orderId || '—' },
+          { label: 'Category', value: details.category || 'dispute' },
+        ],
+      };
+
+    case 'chargeback_dispute_resolved':
+      return {
+        title: 'Chargeback Dispute Resolved',
+        badge: { label: 'Resolved', variant: 'success' },
+        summary: `Paystack dispute for ${details.reference || 'transaction'} marked as ${details.resolution || 'resolved'}.`,
+        details: [
+          { label: 'Reference', value: details.reference || '—' },
+          { label: 'Resolution', value: details.resolution || 'resolved' },
+        ],
+      };
+
     default:
       // Generic fallback for any unstructured log
       const title = eventType

@@ -1,5 +1,6 @@
 import { auth } from '@/auth';
 import { verifyAndSaveBankAccount } from '@/app/lib/kyc';
+import { checkRateLimit, getClientIp, rateLimitResponse } from '@/app/lib/rate-limit';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -9,6 +10,11 @@ export async function POST(request: Request) {
 
     if (!vendorId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`kyc-bank:${vendorId}`, 10, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.resetInSeconds);
     }
 
     const { accountNumber, bankCode, bankName } = await request.json();
@@ -34,6 +40,7 @@ export async function POST(request: Request) {
       cleanAccount,
       String(bankCode).trim(),
       String(bankName).trim(),
+      getClientIp(request),
     );
 
     if (!result.success) {

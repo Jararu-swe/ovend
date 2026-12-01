@@ -138,9 +138,9 @@ export default function LoginForm() {
 
           {/* Forgot password */}
           <div className="text-right">
-            <button type="button" className="text-xs text-slate-400 hover:text-emerald-600 transition cursor-not-allowed" title="Coming soon" disabled>
+            <Link href="/forgot-password" className="text-xs text-slate-500 hover:text-emerald-600 transition">
               Forgot password?
-            </button>
+            </Link>
           </div>
 
           {/* Error */}

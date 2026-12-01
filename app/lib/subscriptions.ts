@@ -475,3 +475,114 @@ export async function cancelSubscription(vendorId: string): Promise<void> {
     VALUES (${vendorId}, 'cancelled')
   `;
 }
+
+/**
+ * Processes expired trials, scheduled tier downgrades, expired cancelled plans,
+ * and past-due accounts beyond the 7-day grace window. Safe to run repeatedly on a cron schedule.
+ */
+export async function processSubscriptionLifecycle(): Promise<{
+  scheduledDowngradesApplied: number;
+  expiredTrialsTransitioned: number;
+  expiredGracePeriodsTransitioned: number;
+  expiredCancelledTransitioned: number;
+}> {
+  await ensureSubscriptionSchema();
+
+  // 1. Apply scheduled tier changes whose billing cycle has ended
+  const downgrades = await sql<{ id: string; subscription_tier: string; scheduled_tier_change: string }[]>`
+    SELECT id, subscription_tier, scheduled_tier_change
+    FROM users
+    WHERE role = 'vendor'
+      AND scheduled_tier_change IS NOT NULL
+      AND (subscription_expires_at IS NULL OR subscription_expires_at <= NOW())
+  `;
+
+  for (const row of downgrades) {
+    const newTier = row.scheduled_tier_change;
+    await sql`
+      UPDATE users
+      SET
+        subscription_tier = ${newTier},
+        subscription_status = ${newTier === 'starter' ? 'active' : 'inactive'},
+        scheduled_tier_change = NULL,
+        scheduled_tier_change_at = NULL,
+        subscription_updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${row.id}
+    `;
+    await sql`
+      INSERT INTO subscription_events (vendor_id, event_type, from_tier, to_tier)
+      VALUES (${row.id}, 'tier_change', ${row.subscription_tier}, ${newTier})
+    `;
+  }
+
+  // 2. Transition expired trials to free Starter tier
+  const expiredTrials = await sql<{ id: string; subscription_tier: string }[]>`
+    UPDATE users
+    SET
+      subscription_tier = 'starter',
+      subscription_status = 'inactive',
+      subscription_updated_at = CURRENT_TIMESTAMP
+    WHERE role = 'vendor'
+      AND subscription_status = 'trial'
+      AND subscription_expires_at IS NOT NULL
+      AND subscription_expires_at <= NOW()
+    RETURNING id, subscription_tier
+  `;
+
+  for (const row of expiredTrials) {
+    await sql`
+      INSERT INTO subscription_events (vendor_id, event_type, to_tier)
+      VALUES (${row.id}, 'trial_expired', 'starter')
+    `;
+  }
+
+  // 3. Transition past_due accounts older than 7-day grace period to Starter
+  const expiredGrace = await sql<{ id: string }[]>`
+    UPDATE users
+    SET
+      subscription_tier = 'starter',
+      subscription_status = 'inactive',
+      subscription_updated_at = CURRENT_TIMESTAMP
+    WHERE role = 'vendor'
+      AND subscription_status = 'past_due'
+      AND subscription_expires_at IS NOT NULL
+      AND (subscription_expires_at + INTERVAL '7 days') <= NOW()
+    RETURNING id
+  `;
+
+  for (const row of expiredGrace) {
+    await sql`
+      INSERT INTO subscription_events (vendor_id, event_type, to_tier)
+      VALUES (${row.id}, 'grace_expired', 'starter')
+    `;
+  }
+
+  // 4. Transition cancelled paid plans whose period ended to Starter
+  const expiredCancelled = await sql<{ id: string }[]>`
+    UPDATE users
+    SET
+      subscription_tier = 'starter',
+      subscription_status = 'inactive',
+      subscription_updated_at = CURRENT_TIMESTAMP
+    WHERE role = 'vendor'
+      AND subscription_status = 'cancelled'
+      AND subscription_tier != 'starter'
+      AND subscription_expires_at IS NOT NULL
+      AND subscription_expires_at <= NOW()
+    RETURNING id
+  `;
+
+  for (const row of expiredCancelled) {
+    await sql`
+      INSERT INTO subscription_events (vendor_id, event_type, to_tier)
+      VALUES (${row.id}, 'subscription_expired', 'starter')
+    `;
+  }
+
+  return {
+    scheduledDowngradesApplied: downgrades.length,
+    expiredTrialsTransitioned: expiredTrials.length,
+    expiredGracePeriodsTransitioned: expiredGrace.length,
+    expiredCancelledTransitioned: expiredCancelled.length,
+  };
+}

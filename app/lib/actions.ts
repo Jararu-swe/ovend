@@ -15,8 +15,10 @@ import {
 } from "@/app/lib/data";
 import {
   validateDiscountCode,
+  calculateDiscount,
   incrementDiscountUse,
 } from "@/app/lib/discounts";
+import { verifyPaymentDetails } from "@/app/lib/paystack";
 import { getTransactionFeePercentage } from "@/app/lib/subscriptions";
 import { deleteCloudinaryImage, deleteCloudinaryImages } from "./cloudinary";
 import { signOut } from "@/auth";
@@ -709,56 +711,102 @@ export async function createOrder(
 ) {
   await ensureDiscountSchema();
 
-  // Check store availability before allowing order and fetch pickup location
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error("Your cart is empty.");
+  }
+
+  // Check store status & availability before allowing order and fetch pickup location
   const [vendor] = await sql`
     SELECT accepting_orders, store_hours, store_timezone, store_closed_note,
            pickup_latitude, pickup_longitude, pickup_address_details, offers_pickup,
-           location_state
+           location_state, email, store_name, name,
+           COALESCE(account_status, 'active') AS account_status
     FROM users WHERE id = ${vendorId} LIMIT 1
   `;
+
+  if (!vendor || vendor.account_status === "suspended" || vendor.account_status === "deleted") {
+    throw new Error("This store is currently unavailable.");
+  }
 
   const productIds = items
     .map((item: any) => item.productId)
     .filter(Boolean);
 
-  // Fetch all product details in one query
-  let hasPhysicalProducts = false;
-  let products: any[] = [];
-  if (productIds.length > 0) {
-    products = await sql<{ id: string, is_digital: boolean, stock_quantity: number | null, name: string }[]>`
-      SELECT id, is_digital, stock_quantity, name FROM products WHERE id IN ${sql(productIds)}
-    `;
-    hasPhysicalProducts = products.some(p => !p.is_digital);
-    
-    // Check stock for each product
-    for (const item of items) {
-      const product = products.find(p => p.id === item.productId);
-      if (product && product.stock_quantity !== null) {
-        if (product.stock_quantity < item.quantity) {
-          throw new Error(`Not enough stock for "${product.name}". Only ${product.stock_quantity} left.`);
-        }
-      }
-    }
+  if (productIds.length === 0) {
+    throw new Error("Invalid order items.");
   }
 
-  if (vendor) {
-    const availability = getStoreAvailability({
-      accepting_orders: vendor.accepting_orders,
-      store_hours: vendor.store_hours,
-      timeZone: vendor.store_timezone,
-      store_closed_note: vendor.store_closed_note,
+  // Fetch all product details from DB (never trust client-sent prices)
+  const products = await sql<{
+    id: string;
+    price: number;
+    is_digital: boolean;
+    stock_quantity: number | null;
+    name: string;
+    status: string;
+  }[]>`
+    SELECT id, price, is_digital, stock_quantity, name, status
+    FROM products
+    WHERE id IN ${sql(productIds)} AND vendor_id = ${vendorId}
+  `;
+
+  const hasPhysicalProducts = products.some((p) => !p.is_digital);
+
+  let serverSubtotal = 0;
+  const verifiedItems: any[] = [];
+  for (const item of items) {
+    const qty = Number(item.quantity);
+    if (!Number.isInteger(qty) || qty <= 0) {
+      throw new Error("Invalid item quantity.");
+    }
+    const product = products.find((p) => p.id === item.productId);
+    if (!product || product.status !== "active") {
+      throw new Error("One or more items in your cart are no longer available.");
+    }
+    if (product.stock_quantity !== null && product.stock_quantity < qty) {
+      throw new Error(`Not enough stock for "${product.name}". Only ${product.stock_quantity} left.`);
+    }
+    serverSubtotal += Number(product.price) * qty;
+    verifiedItems.push({
+      ...item,
+      name: product.name,
+      price: Number(product.price),
+      quantity: qty,
+      is_digital: product.is_digital,
     });
-
-    if (availability.state === "closed" && hasPhysicalProducts) {
-      throw new Error(
-        availability.label ||
-          "This store is currently closed and not accepting orders for physical products.",
-      );
-    }
   }
 
-  const customer_name = formData.get("customer_name") as string;
-  const customer_phone = formData.get("customer_phone") as string;
+  // Recompute discount server-side
+  let serverDiscount = 0;
+  let validatedDiscountId: string | null = null;
+  if (discountCode && discountCode.trim()) {
+    const discountResult = await validateDiscountCode(vendorId, discountCode.trim(), serverSubtotal);
+    if (!discountResult.valid || !discountResult.discount) {
+      throw new Error(discountResult.error || "Invalid or expired discount code.");
+    }
+    serverDiscount = calculateDiscount(serverSubtotal, discountResult.discount);
+    validatedDiscountId = discountResult.discount.id;
+  }
+
+  const serverTotal = Math.max(0, serverSubtotal - serverDiscount);
+
+  const availability = getStoreAvailability({
+    accepting_orders: vendor.accepting_orders,
+    store_hours: vendor.store_hours,
+    timeZone: vendor.store_timezone,
+    store_closed_note: vendor.store_closed_note,
+  });
+
+  if (availability.state === "closed" && hasPhysicalProducts) {
+    throw new Error(
+      availability.label ||
+        "This store is currently closed and not accepting orders for physical products.",
+    );
+  }
+
+  const customer_name = (formData.get("customer_name") as string)?.trim();
+  const customer_phone = (formData.get("customer_phone") as string)?.trim();
+  const customer_email = (formData.get("customer_email") as string | null)?.trim() || null;
   const customer_address = formData.get("customer_address") as string;
   const delivery_type = formData.get("delivery_type") as string;
   const customer_state = formData.get("customer_state") as string;
@@ -777,7 +825,7 @@ export async function createOrder(
   let vendor_pickup_longitude = null;
   let vendor_pickup_address_details = null;
 
-  if (delivery_type === "pickup" && vendor && vendor.offers_pickup) {
+  if (delivery_type === "pickup" && vendor.offers_pickup) {
     vendor_pickup_latitude = vendor.pickup_latitude;
     vendor_pickup_longitude = vendor.pickup_longitude;
     vendor_pickup_address_details = vendor.pickup_address_details;
@@ -797,7 +845,7 @@ export async function createOrder(
     if (!customer_state) {
       throw new Error("Please select your state to complete the order.");
     }
-    if (!vendor?.location_state) {
+    if (!vendor.location_state) {
       throw new Error("This store has not set their location yet. Please contact them directly.");
     }
     
@@ -818,98 +866,154 @@ export async function createOrder(
     }
   }
 
-  try {
-    const paymentStatus =
-      paymentMethod === "card" && paymentReference ? "paid" : "pending";
+  // Server-side Paystack verification & replay protection for card/online payments
+  let paymentStatus: "paid" | "pending" = "pending";
+  if (paymentMethod === "card" && serverTotal > 0) {
+    if (!paymentReference) {
+      throw new Error("Payment reference is required.");
+    }
 
-    const feePercentage = await getTransactionFeePercentage(vendorId);
-    const transactionFeeKobo = Math.round(totalAmount * (feePercentage / 100));
-
-    const result = await sql`
-      INSERT INTO orders (
-        vendor_id, 
-        customer_name, 
-        customer_phone, 
-        customer_address, 
-        delivery_type, 
-        total_amount, 
-        transaction_fee_kobo,
-        items, 
-        status,
-        payment_method,
-        payment_reference,
-        payment_status,
-        discount_code,
-        discount_amount,
-        delivery_latitude,
-        delivery_longitude,
-        delivery_address_details,
-        vendor_pickup_latitude,
-        vendor_pickup_longitude,
-        vendor_pickup_address_details,
-        customer_account_id
-      )
-      VALUES (
-        ${vendorId}, 
-        ${customer_name}, 
-        ${customer_phone}, 
-        ${customer_address || null}, 
-        ${delivery_type}, 
-        ${totalAmount}, 
-        ${transactionFeeKobo},
-        ${JSON.stringify(items)}, 
-        'new',
-        ${paymentMethod},
-        ${paymentReference || null},
-        ${paymentStatus},
-        ${discountCode || null},
-        ${discountAmount || 0},
-        ${delivery_latitude},
-        ${delivery_longitude},
-        ${delivery_address_details || null},
-        ${vendor_pickup_latitude},
-        ${vendor_pickup_longitude},
-        ${vendor_pickup_address_details || null},
-        ${customer_account_id}
-      )
-      RETURNING id
+    const existingOrder = await sql<{ id: string; vendor_id: string }[]>`
+      SELECT id, vendor_id FROM orders WHERE payment_reference = ${paymentReference} LIMIT 1
     `;
+    if (existingOrder.length > 0) {
+      if (existingOrder[0].vendor_id === vendorId) {
+        return { id: existingOrder[0].id, success: true };
+      }
+      throw new Error("This payment reference has already been used.");
+    }
+
+    const details = await verifyPaymentDetails(paymentReference);
+    if (!details.ok) {
+      throw new Error(details.error || "Payment verification failed.");
+    }
+    if (details.currency !== "NGN") {
+      throw new Error("Invalid payment currency.");
+    }
+    if (details.amount < serverTotal) {
+      throw new Error("Paid amount does not match the order total.");
+    }
+    paymentStatus = "paid";
+  } else if (serverTotal === 0) {
+    paymentStatus = "paid";
+  }
+
+  try {
+    const feePercentage = await getTransactionFeePercentage(vendorId);
+    const transactionFeeKobo = Math.round(serverTotal * (feePercentage / 100));
+
+    const createdOrderId = await sql.begin(async (tx) => {
+      // 1. Atomically decrement stock inside transaction (prevents overselling)
+      for (const item of verifiedItems) {
+        const updated = await tx<{ id: string }[]>`
+          UPDATE products
+          SET stock_quantity = stock_quantity - ${item.quantity}
+          WHERE id = ${item.productId}
+            AND vendor_id = ${vendorId}
+            AND (stock_quantity IS NULL OR stock_quantity >= ${item.quantity})
+          RETURNING id
+        `;
+        if (!updated.length) {
+          throw new Error(`Not enough stock for "${item.name}".`);
+        }
+      }
+
+      // 2. Insert order record using server-verified totals
+      const [inserted] = await tx<{ id: string }[]>`
+        INSERT INTO orders (
+          vendor_id, 
+          customer_name, 
+          customer_phone, 
+          customer_address, 
+          delivery_type, 
+          total_amount, 
+          transaction_fee_kobo,
+          items, 
+          status,
+          payment_method,
+          payment_reference,
+          payment_status,
+          discount_code,
+          discount_amount,
+          delivery_latitude,
+          delivery_longitude,
+          delivery_address_details,
+          vendor_pickup_latitude,
+          vendor_pickup_longitude,
+          vendor_pickup_address_details,
+          customer_account_id
+        )
+        VALUES (
+          ${vendorId}, 
+          ${customer_name}, 
+          ${customer_phone || ''}, 
+          ${customer_address || null}, 
+          ${delivery_type}, 
+          ${serverTotal}, 
+          ${transactionFeeKobo},
+          ${JSON.stringify(verifiedItems)}, 
+          'new',
+          ${paymentMethod},
+          ${paymentReference || null},
+          ${paymentStatus},
+          ${discountCode || null},
+          ${serverDiscount},
+          ${delivery_latitude},
+          ${delivery_longitude},
+          ${delivery_address_details || null},
+          ${vendor_pickup_latitude},
+          ${vendor_pickup_longitude},
+          ${vendor_pickup_address_details || null},
+          ${customer_account_id}
+        )
+        RETURNING id
+      `;
+
+      // 3. Increment discount usage atomically if discount applied
+      if (validatedDiscountId) {
+        await tx`
+          UPDATE discount_codes
+          SET uses_count = uses_count + 1
+          WHERE id = ${validatedDiscountId}
+        `;
+      }
+
+      return inserted.id;
+    });
 
     // Update analytics (non-blocking)
-    const netRevenueKobo = totalAmount - transactionFeeKobo;
+    const netRevenueKobo = serverTotal - transactionFeeKobo;
     sql`
       INSERT INTO store_analytics (vendor_id, date, orders_count, revenue, net_revenue)
-      VALUES (${vendorId}, CURRENT_DATE, 1, ${totalAmount}, ${netRevenueKobo})
+      VALUES (${vendorId}, CURRENT_DATE, 1, ${serverTotal}, ${netRevenueKobo})
       ON CONFLICT (vendor_id, date)
       DO UPDATE SET 
         orders_count = store_analytics.orders_count + 1,
-        revenue = store_analytics.revenue + ${totalAmount},
+        revenue = store_analytics.revenue + ${serverTotal},
         net_revenue = COALESCE(store_analytics.net_revenue, 0) + ${netRevenueKobo}
     `.catch(() => {});
 
-    // Auto-decrement Stock
-    for (const item of items) {
-      if (item.productId && item.quantity) {
-        sql`
-          UPDATE products
-          SET stock_quantity = stock_quantity - ${item.quantity}
-          WHERE id = ${item.productId} AND stock_quantity IS NOT NULL
-        `.catch((err) => console.error("Error decrementing stock:", err));
+    // Send transactional notifications (non-blocking)
+    try {
+      const { sendEmail } = await import("@/app/lib/notifications");
+      const formattedTotal = `₦${(serverTotal / 100).toLocaleString()}`;
+      const storeDisplayName = vendor.store_name || vendor.name || "Vendle Store";
+      if (customer_email) {
+        await sendEmail(
+          customer_email,
+          `Order Confirmed — ${storeDisplayName}`,
+          `Hi ${customer_name},\n\nYour order (${createdOrderId}) of ${formattedTotal} from ${storeDisplayName} has been received.\n\nThank you for shopping with us!`,
+        );
       }
-    }
-
-    // Identify and increment discount use
-    if (discountCode) {
-      try {
-        const [discount] = await sql`
-          SELECT id FROM discount_codes WHERE vendor_id = ${vendorId} AND UPPER(code) = UPPER(${discountCode}) LIMIT 1
-        `;
-        if (discount) {
-          await incrementDiscountUse(discount.id);
-        }
-      } catch (err) {
-        console.error("Error tracking discount:", err);
+      if (vendor.email) {
+        await sendEmail(
+          vendor.email,
+          `New Order Received (${formattedTotal})`,
+          `Hello ${storeDisplayName},\n\nYou have a new order (${createdOrderId}) from ${customer_name} for ${formattedTotal}.\nPayment status: ${paymentStatus}.`,
+        );
       }
+    } catch (notifyErr) {
+      console.error("Order email notification error:", notifyErr);
     }
 
     const [orderCount] = await sql<{ count: string }[]>`
@@ -920,9 +1024,12 @@ export async function createOrder(
     }
 
     revalidatePath("/dashboard/orders");
-    return { id: result[0].id, success: true };
-  } catch (error) {
+    return { id: createdOrderId, success: true };
+  } catch (error: any) {
     console.error("Database Error:", error);
+    if (error?.message?.startsWith("Not enough stock")) {
+      throw error;
+    }
     throw new Error("Failed to create order.");
   }
 }

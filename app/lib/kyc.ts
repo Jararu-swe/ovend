@@ -160,6 +160,7 @@ export interface VendorKYCProfile {
   email: string;
   kycTier: KYCTier;
   kycStatus: KYCStatus;
+  accountStatus?: string;
   bankName: string | null;
   bankCode: string | null;
   accountNumber: string | null;
@@ -187,7 +188,8 @@ export async function getVendorKYCProfile(vendorId: string): Promise<VendorKYCPr
         id, name, email, store_name,
         bank_name, bank_code, account_number, account_name,
         bank_verified, bank_verified_at, bank_updated_at, bank_name_match_score,
-        kyc_tier, kyc_status
+        kyc_tier, kyc_status,
+        COALESCE(account_status, 'active') AS account_status
       FROM users
       WHERE id = ${vendorId}
       LIMIT 1
@@ -247,6 +249,7 @@ export async function getVendorKYCProfile(vendorId: string): Promise<VendorKYCPr
       email: user.email,
       kycTier: tier,
       kycStatus: (user.kyc_status as KYCStatus) || 'unverified',
+      accountStatus: user.account_status || 'active',
       bankName: user.bank_name || null,
       bankCode: user.bank_code || null,
       accountNumber: user.account_number || null,
@@ -301,8 +304,11 @@ export async function verifyAndSaveBankAccount(
   ipAddress?: string,
 ): Promise<{ success: boolean; error?: string; accountName?: string; matchScore?: number }> {
   try {
-    const userRes = await sql`SELECT id, name FROM users WHERE id = ${vendorId} LIMIT 1`;
+    const userRes = await sql`SELECT id, name, COALESCE(account_status, 'active') AS account_status FROM users WHERE id = ${vendorId} LIMIT 1`;
     if (!userRes.length) return { success: false, error: 'Vendor not found' };
+    if (userRes[0].account_status === 'suspended' || userRes[0].account_status === 'deleted') {
+      return { success: false, error: 'Account is suspended. KYC updates are disabled.' };
+    }
     const vendorName = userRes[0].name;
 
     // Syndicate Detection: Check if another vendor already verified this exact bank account
@@ -449,10 +455,15 @@ export async function verifyProTierIdentity(
     }
 
     const userRes = await sql`
-      SELECT id, name, bank_verified, account_name FROM users WHERE id = ${vendorId} LIMIT 1
+      SELECT id, name, bank_verified, account_name, account_number, bank_code, COALESCE(account_status, 'active') AS account_status
+      FROM users WHERE id = ${vendorId} LIMIT 1
     `;
     if (!userRes.length) return { success: false, error: 'Vendor not found' };
     const user = userRes[0];
+
+    if (user.account_status === 'suspended' || user.account_status === 'deleted') {
+      return { success: false, error: 'Account is suspended. Identity verification is disabled.' };
+    }
 
     if (!user.bank_verified) {
       return {
@@ -592,10 +603,15 @@ export async function verifyBusinessTierRegistration(
     }
 
     const userRes = await sql`
-      SELECT id, bank_verified, bank_name, account_name, kyc_tier FROM users WHERE id = ${vendorId} LIMIT 1
+      SELECT id, bank_verified, bank_name, account_name, kyc_tier, COALESCE(account_status, 'active') AS account_status
+      FROM users WHERE id = ${vendorId} LIMIT 1
     `;
     if (!userRes.length) return { success: false, error: 'Vendor not found' };
     const user = userRes[0];
+
+    if (user.account_status === 'suspended' || user.account_status === 'deleted') {
+      return { success: false, error: 'Account is suspended. Business verification is disabled.' };
+    }
 
     if (!user.bank_verified) {
       return {
@@ -698,7 +714,21 @@ export async function canRequestPayout(
     };
   }
 
-  const { kycTier, tierConfig, bankVerified, isBankInCooldown, cooldownEndsAt, remainingMonthlyLimitNaira } = profile;
+  const { kycTier, tierConfig, bankVerified, isBankInCooldown, cooldownEndsAt, remainingMonthlyLimitNaira, accountStatus } = profile;
+
+  // 0. Account Suspension / Deletion Check
+  if (accountStatus === 'suspended' || accountStatus === 'deleted') {
+    await logFraudEvent(vendorId, 'payout_blocked_suspended', 'high', {
+      requestedAmountNaira,
+      accountStatus,
+    });
+    return {
+      allowed: false,
+      reason: 'Your account is currently suspended. Payouts are frozen pending compliance review.',
+      tier: kycTier,
+      limits: tierConfig,
+    };
+  }
 
   // 1. Bank Verification Check
   if (!bankVerified || !profile.accountNumber || !profile.bankCode) {

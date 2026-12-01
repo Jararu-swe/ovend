@@ -40,6 +40,7 @@ export default function KYCManager({ initialProfile }: { initialProfile: VendorK
   const [isVerifyingPro, setIsVerifyingPro] = useState(false);
   const [proError, setProError] = useState<string | null>(null);
   const [proSuccess, setProSuccess] = useState<string | null>(null);
+  const [proConsent, setProConsent] = useState(false);
   const [showProModal, setShowProModal] = useState(false);
 
   // Business Tier Modal / Form State
@@ -48,6 +49,7 @@ export default function KYCManager({ initialProfile }: { initialProfile: VendorK
   const [isVerifyingBusiness, setIsVerifyingBusiness] = useState(false);
   const [businessError, setBusinessError] = useState<string | null>(null);
   const [businessSuccess, setBusinessSuccess] = useState<string | null>(null);
+  const [businessConsent, setBusinessConsent] = useState(false);
   const [showBusinessModal, setShowBusinessModal] = useState(false);
 
 
@@ -743,6 +745,22 @@ export default function KYCManager({ initialProfile }: { initialProfile: VendorK
                 />
               </div>
 
+              <label className="flex items-start gap-2.5 text-[11px] text-slate-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={proConsent}
+                  onChange={(e) => setProConsent(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                />
+                <span>
+                  I consent to Vendle processing my identity verification under the{' '}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline text-sky-700 font-medium">
+                    Privacy Policy
+                  </a>{' '}
+                  and NDPA 2023 compliance guidelines.
+                </span>
+              </label>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -753,7 +771,7 @@ export default function KYCManager({ initialProfile }: { initialProfile: VendorK
                 </button>
                 <button
                   type="submit"
-                  disabled={isVerifyingPro || proIdNumber.length !== 11}
+                  disabled={isVerifyingPro || proIdNumber.length !== 11 || !proConsent}
                   className="rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 text-white px-4 py-2 text-xs font-semibold transition"
                 >
                   {isVerifyingPro ? 'Verifying...' : 'Submit Verification'}
@@ -824,6 +842,22 @@ export default function KYCManager({ initialProfile }: { initialProfile: VendorK
                 />
               </div>
 
+              <label className="flex items-start gap-2.5 text-[11px] text-slate-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={businessConsent}
+                  onChange={(e) => setBusinessConsent(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                />
+                <span>
+                  I confirm these CAC registration details are accurate and consent to verification under the{' '}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline text-purple-700 font-medium">
+                    Privacy Policy
+                  </a>{' '}
+                  and NDPA 2023.
+                </span>
+              </label>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -834,7 +868,7 @@ export default function KYCManager({ initialProfile }: { initialProfile: VendorK
                 </button>
                 <button
                   type="submit"
-                  disabled={isVerifyingBusiness || !cacNumber.trim() || !companyName.trim()}
+                  disabled={isVerifyingBusiness || !cacNumber.trim() || !companyName.trim() || !businessConsent}
                   className="rounded-xl bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white px-4 py-2 text-xs font-semibold transition"
                 >
                   {isVerifyingBusiness ? 'Verifying...' : 'Verify CAC Entity'}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import postgres from 'postgres';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { checkRateLimit, getClientIp, rateLimitResponse } from '@/app/lib/rate-limit';
 
 const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
@@ -15,6 +16,12 @@ const RegisterSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`register:${ip}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return rateLimitResponse(rl.resetInSeconds);
+    }
+
     const body = await req.json();
     const parsed = RegisterSchema.safeParse(body);
 

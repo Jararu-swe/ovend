@@ -39,14 +39,17 @@ async function lookupSlugByDomain(hostname: string): Promise<string | null> {
 export default auth(async (req) => {
   const pathname = req.nextUrl.pathname;
   
-  // Skip auth middleware entirely for login/signup pages to prevent loops
-  if (pathname === '/login' || pathname === '/signup') {
+  // Skip auth middleware entirely for auth pages to prevent loops
+  if (
+    pathname === '/login' ||
+    pathname === '/signup' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password'
+  ) {
     return NextResponse.next();
   }
   
   const isLoggedIn = !!req.auth;
-  const role = (req.auth?.user as any)?.role;
-  const subscriptionExpiresAt = (req.auth?.user as any)?.subscription_expires_at as string | null | undefined;
   const isDashboardRoute = pathname.startsWith('/dashboard');
 
   // ── Custom Domain Routing ───────────────────────────────────
@@ -105,26 +108,10 @@ export default auth(async (req) => {
     }
   }
 
-  // ── Authentication & Subscription Gating ────────────────────
+  // ── Authentication Guard ────────────────────────────────────
   if (!isLoggedIn && isDashboardRoute) {
     const loginUrl = new URL('/login', req.url);
     return Response.redirect(loginUrl);
-  }
-
-  if (isLoggedIn) {
-    // Vendor subscription gating (UX-level). Real enforcement also exists in server actions.
-    if (isDashboardRoute && role === 'vendor') {
-      const allowlist = ['/dashboard/billing', '/dashboard/settings', '/dashboard/onboarding'];
-      const isAllowed = allowlist.some((p) => pathname === p || pathname.startsWith(p + '/'));
-
-      if (!isAllowed) {
-        const expiresAtMs = subscriptionExpiresAt ? new Date(subscriptionExpiresAt).getTime() : 0;
-        const active = !!expiresAtMs && expiresAtMs > Date.now();
-        if (!active) {
-          return Response.redirect(new URL('/dashboard/billing', req.url));
-        }
-      }
-    }
   }
 });
 
