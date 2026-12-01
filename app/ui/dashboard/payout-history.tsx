@@ -114,12 +114,14 @@ export default function PayoutHistory({ payouts }: PayoutHistoryProps) {
                           minimumFractionDigits: 2,
                         })}
                       </p>
-                      <p className="text-xs text-slate-500">
-                        Fee: ₦
-                        {payout.service_fee.toLocaleString("en-NG", {
-                          minimumFractionDigits: 2,
-                        })}
-                      </p>
+                      {Number(payout.service_fee) > 0 && (
+                        <p className="text-xs text-slate-500">
+                          Fee: ₦
+                          {payout.service_fee.toLocaleString("en-NG", {
+                            minimumFractionDigits: 2,
+                          })}
+                        </p>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">

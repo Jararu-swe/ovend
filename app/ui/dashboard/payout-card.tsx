@@ -30,10 +30,9 @@ export default function PayoutCard({
   const [amount, setAmount] = useState("");
   
   const numericAmount = parseFloat(amount) || 0;
-  const estimatedFee = numericAmount * (transactionFeePercentage / 100);
-  const estimatedNetAmount = numericAmount - estimatedFee;
+  const estimatedNetAmount = numericAmount;
 
-  const minimumPayout = 25; // TEMPORARILY set to ₦25 for testing — revert to 5000 after
+  const minimumPayout = 5000;
   const canRequest = balance >= minimumPayout;
   const hasCompleteDetails =
     user?.bank_name && user?.account_number && user?.account_name;
@@ -274,20 +273,20 @@ export default function PayoutCard({
             {/* Fee Estimate */}
             {numericAmount > 0 && (
               <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <h4 className="text-sm font-semibold text-slate-900 mb-3">Estimated Breakdown</h4>
+                <h4 className="text-sm font-semibold text-slate-900 mb-3">Payout Breakdown</h4>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Gross Amount:</span>
+                    <span className="text-slate-600">Withdrawal Amount:</span>
                     <span className="font-medium text-slate-900">
                       ₦{numericAmount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600">
-                      Transaction Fee ({transactionFeePercentage}%):
+                      Withdrawal Fee:
                     </span>
-                    <span className="font-medium text-slate-900">
-                      ₦{estimatedFee.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                    <span className="font-medium text-emerald-700">
+                      ₦0.00 <span className="text-xs text-slate-400 font-normal">({transactionFeePercentage}% plan fee already deducted per order)</span>
                     </span>
                   </div>
                   <div className="pt-2 border-t border-slate-200 flex justify-between">
@@ -355,8 +354,7 @@ export default function PayoutCard({
           </button>
 
           <p className="text-xs text-slate-500 text-center">
-            Payouts are processed instantly. A service fee of {transactionFeePercentage}%
-            applies to all withdrawals.
+            Your plan&apos;s {transactionFeePercentage}% transaction fee is deducted per order — ₦0 withdrawal fee.
           </p>
         </form>
       )}
@@ -367,10 +365,10 @@ export default function PayoutCard({
           How Payouts Work
         </h3>
         <ul className="text-xs text-slate-600 space-y-1 list-disc list-inside">
-          <li>Minimum payout is ₦25</li>
-          <li>A {transactionFeePercentage}% service fee is deducted from your payout</li>
-          <li>Payouts are processed instantly</li>
-          <li>Funds arrive instantly to your bank account</li>
+          <li>Minimum payout is ₦{minimumPayout.toLocaleString()}</li>
+          <li>Your plan&apos;s {transactionFeePercentage}% transaction fee is deducted automatically on each order</li>
+          <li>Available balance reflects your net earnings after fees and settlement hold</li>
+          <li>Payouts carry ₦0 extra withdrawal fee</li>
           <li>You can request multiple payouts</li>
         </ul>
       </div>

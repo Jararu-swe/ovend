@@ -57,19 +57,39 @@ export async function POST(req: NextRequest) {
     const { getSubscriptionPlan } = await import('@/app/lib/subscriptions');
     const plan = await getSubscriptionPlan(verifyResult.tier as SubscriptionTier);
     
-    if (!plan) {
+    if (!plan || plan.price_kobo <= 0) {
       return NextResponse.json(
         { error: 'Invalid subscription tier' },
         { status: 400 }
       );
     }
+
+    if (verifyResult.currency && verifyResult.currency !== 'NGN') {
+      return NextResponse.json(
+        { error: 'Invalid payment currency' },
+        { status: 400 }
+      );
+    }
+
+    if (typeof verifyResult.amount === 'number' && verifyResult.amount < plan.price_kobo) {
+      return NextResponse.json(
+        { error: 'Paid amount is less than the subscription plan price' },
+        { status: 400 }
+      );
+    }
     
-    // Record the payment and activate subscription
+    // Record the payment idempotently, activate subscription, and save reusable card authorization for monthly renewal
     await recordSubscriptionPayment(
       verifyResult.vendorId,
       verifyResult.tier as SubscriptionTier,
       plan.price_kobo,
-      reference
+      reference,
+      {
+        authorizationCode: verifyResult.authorization?.reusable
+          ? verifyResult.authorization.authorization_code
+          : undefined,
+        authorizationEmail: verifyResult.customerEmail,
+      }
     );
     
     // Fetch updated subscription info

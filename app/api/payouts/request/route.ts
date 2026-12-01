@@ -6,7 +6,6 @@ import {
   initiatePaystackTransfer,
 } from "@/app/lib/paystack";
 import { fetchVendorAvailableBalance } from "@/app/lib/payouts";
-import { getTransactionFeePercentage } from "@/app/lib/subscriptions";
 import { canRequestPayout } from "@/app/lib/kyc";
 import { checkRateLimit, rateLimitResponse } from "@/app/lib/rate-limit";
 
@@ -61,10 +60,10 @@ export async function POST(request: Request) {
       });
     }
 
-    // Calculate service fee based on vendor's subscription tier
-    const feePercentage = await getTransactionFeePercentage(vendorId);
-    const serviceFee = Math.round(amount * (feePercentage / 100) * 100) / 100;
-    const netAmount = Math.round((amount - serviceFee) * 100) / 100;
+    // Transaction fees (5% Starter / 3% Pro / 2% Business) are already deducted per order
+    // when computing `availableBalance` in fetchVendorBalanceBreakdown(), so payouts have ₦0 extra fee.
+    const serviceFee = 0;
+    const netAmount = Math.round(amount * 100) / 100;
 
     // Atomically lock vendor row, check idempotency & balance, and reserve a 'pending' payout record
     // before making any external Paystack transfer call (prevents double-spend race conditions).

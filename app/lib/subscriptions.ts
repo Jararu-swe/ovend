@@ -55,6 +55,12 @@ export async function ensureSubscriptionSchema(): Promise<void> {
     await sql.unsafe(`
       ALTER TABLE users ADD COLUMN IF NOT EXISTS scheduled_tier_change_at TIMESTAMPTZ
     `);
+    await sql.unsafe(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS paystack_authorization_code VARCHAR(255)
+    `);
+    await sql.unsafe(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS paystack_authorization_email VARCHAR(255)
+    `);
     
     // Add tier to vendor_subscription_payments
     await sql.unsafe(`
@@ -378,34 +384,80 @@ export async function recordSubscriptionPayment(
   vendorId: string,
   tier: SubscriptionTier,
   amountKobo: number,
-  reference: string
-): Promise<void> {
-  const now = new Date();
-  const billingPeriodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
-  
-  await sql`
-    INSERT INTO vendor_subscription_payments 
-      (vendor_id, amount_kobo, reference, tier, status, billing_period_start, billing_period_end, paid_at)
-    VALUES 
-      (${vendorId}, ${amountKobo}, ${reference}, ${tier}, 'paid', ${now.toISOString()}, ${billingPeriodEnd.toISOString()}, CURRENT_TIMESTAMP)
-  `;
-  
-  await sql`
-    UPDATE users
-    SET 
-      subscription_tier = ${tier},
-      subscription_status = 'active',
-      subscription_expires_at = ${billingPeriodEnd.toISOString()},
-      subscription_last_payment_reference = ${reference},
-      subscription_updated_at = CURRENT_TIMESTAMP
-    WHERE id = ${vendorId}
-  `;
-  
-  // Log payment success event
-  await sql`
-    INSERT INTO subscription_events (vendor_id, event_type, to_tier, metadata)
-    VALUES (${vendorId}, 'payment_success', ${tier}, ${JSON.stringify({ reference, amount_kobo: amountKobo })})
-  `;
+  reference: string,
+  options?: { authorizationCode?: string; authorizationEmail?: string }
+): Promise<{ alreadyRecorded: boolean }> {
+  await ensureSubscriptionSchema();
+
+  const recorded = await sql.begin(async (tx) => {
+    // Idempotency guard: prevent replay of the same payment reference
+    const existing = await tx<{ id: string }[]>`
+      SELECT id FROM vendor_subscription_payments
+      WHERE reference = ${reference}
+      LIMIT 1
+    `;
+    if (existing.length > 0) {
+      return false;
+    }
+
+    const [currentUser] = await tx<{
+      subscription_tier: string | null;
+      subscription_status: string | null;
+      subscription_expires_at: string | null;
+    }[]>`
+      SELECT subscription_tier, subscription_status, subscription_expires_at
+      FROM users
+      WHERE id = ${vendorId}
+      FOR UPDATE
+    `;
+
+    const now = new Date();
+    const currentExpiry = currentUser?.subscription_expires_at
+      ? new Date(currentUser.subscription_expires_at)
+      : null;
+
+    // Preserve remaining paid days when renewing the same active plan early
+    const periodStart =
+      currentUser?.subscription_status === 'active' &&
+      currentUser?.subscription_tier === tier &&
+      currentExpiry &&
+      currentExpiry.getTime() > now.getTime()
+        ? currentExpiry
+        : now;
+
+    const billingPeriodEnd = new Date(periodStart.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+    await tx`
+      INSERT INTO vendor_subscription_payments 
+        (vendor_id, amount_kobo, reference, tier, status, billing_period_start, billing_period_end, paid_at)
+      VALUES 
+        (${vendorId}, ${amountKobo}, ${reference}, ${tier}, 'paid', ${periodStart.toISOString()}, ${billingPeriodEnd.toISOString()}, CURRENT_TIMESTAMP)
+    `;
+
+    await tx`
+      UPDATE users
+      SET 
+        subscription_tier = ${tier},
+        subscription_status = 'active',
+        subscription_expires_at = ${billingPeriodEnd.toISOString()},
+        subscription_last_payment_reference = ${reference},
+        scheduled_tier_change = NULL,
+        scheduled_tier_change_at = NULL,
+        paystack_authorization_code = COALESCE(${options?.authorizationCode || null}, paystack_authorization_code),
+        paystack_authorization_email = COALESCE(${options?.authorizationEmail || null}, paystack_authorization_email),
+        subscription_updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${vendorId}
+    `;
+
+    await tx`
+      INSERT INTO subscription_events (vendor_id, event_type, to_tier, metadata)
+      VALUES (${vendorId}, 'payment_success', ${tier}, ${JSON.stringify({ reference, amount_kobo: amountKobo })})
+    `;
+
+    return true;
+  });
+
+  return { alreadyRecorded: !recorded };
 }
 
 /**
@@ -482,6 +534,8 @@ export async function cancelSubscription(vendorId: string): Promise<void> {
  */
 export async function processSubscriptionLifecycle(): Promise<{
   scheduledDowngradesApplied: number;
+  renewalsCharged: number;
+  renewalsPastDue: number;
   expiredTrialsTransitioned: number;
   expiredGracePeriodsTransitioned: number;
   expiredCancelledTransitioned: number;
@@ -513,6 +567,86 @@ export async function processSubscriptionLifecycle(): Promise<{
       INSERT INTO subscription_events (vendor_id, event_type, from_tier, to_tier)
       VALUES (${row.id}, 'tier_change', ${row.subscription_tier}, ${newTier})
     `;
+  }
+
+  // 1b. Attempt automatic monthly renewal for expired active paid plans using saved Paystack authorization
+  const dueRenewals = await sql<{
+    id: string;
+    email: string;
+    subscription_tier: SubscriptionTier;
+    paystack_authorization_code: string | null;
+    paystack_authorization_email: string | null;
+  }[]>`
+    SELECT id, email, subscription_tier, paystack_authorization_code, paystack_authorization_email
+    FROM users
+    WHERE role = 'vendor'
+      AND subscription_status = 'active'
+      AND subscription_tier IN ('pro', 'business')
+      AND scheduled_tier_change IS NULL
+      AND subscription_expires_at IS NOT NULL
+      AND subscription_expires_at <= NOW()
+      AND COALESCE(account_status, 'active') = 'active'
+  `;
+
+  let renewalsCharged = 0;
+  let renewalsPastDue = 0;
+
+  if (dueRenewals.length > 0) {
+    const { chargePaystackAuthorization } = await import('./paystack');
+    const { sendEmail } = await import('./notifications');
+
+    for (const vendor of dueRenewals) {
+      const plan = await getSubscriptionPlan(vendor.subscription_tier);
+      if (!plan || plan.price_kobo <= 0) continue;
+
+      if (!vendor.paystack_authorization_code) {
+        await handlePaymentFailure(vendor.id);
+        renewalsPastDue++;
+        await sendEmail(
+          vendor.email,
+          `Action Required: Renew your Vendle ${plan.name} Plan`,
+          `Your monthly ${plan.name} subscription has expired. You have a 7-day grace period to complete payment before your account switches to the free Starter plan.`,
+        ).catch(() => {});
+        continue;
+      }
+
+      const renewalRef = `SUB-REN-${vendor.id.slice(0, 8)}-${Date.now()}`;
+      const chargeRes = await chargePaystackAuthorization({
+        email: vendor.paystack_authorization_email || vendor.email,
+        amountKobo: plan.price_kobo,
+        authorizationCode: vendor.paystack_authorization_code,
+        reference: renewalRef,
+        metadata: {
+          vendorId: vendor.id,
+          tier: vendor.subscription_tier,
+          type: 'subscription',
+          renewal: true,
+        },
+      });
+
+      if (chargeRes.ok) {
+        await recordSubscriptionPayment(
+          vendor.id,
+          vendor.subscription_tier,
+          plan.price_kobo,
+          chargeRes.reference || renewalRef,
+        );
+        renewalsCharged++;
+        await sendEmail(
+          vendor.email,
+          `Vendle ${plan.name} Subscription Renewed`,
+          `Your monthly ${plan.name} subscription (₦${(plan.price_kobo / 100).toLocaleString()}) has been renewed for another 30 days.`,
+        ).catch(() => {});
+      } else {
+        await handlePaymentFailure(vendor.id);
+        renewalsPastDue++;
+        await sendEmail(
+          vendor.email,
+          `Payment Failed: Vendle ${plan.name} Subscription`,
+          `We could not automatically renew your ${plan.name} subscription (${chargeRes.error || 'Card charge declined'}). Please update your payment within 7 days to avoid downgrading to Starter.`,
+        ).catch(() => {});
+      }
+    }
   }
 
   // 2. Transition expired trials to free Starter tier
@@ -581,6 +715,8 @@ export async function processSubscriptionLifecycle(): Promise<{
 
   return {
     scheduledDowngradesApplied: downgrades.length,
+    renewalsCharged,
+    renewalsPastDue,
     expiredTrialsTransitioned: expiredTrials.length,
     expiredGracePeriodsTransitioned: expiredGrace.length,
     expiredCancelledTransitioned: expiredCancelled.length,

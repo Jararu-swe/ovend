@@ -183,6 +183,12 @@ export async function POST(request: Request) {
                 tier,
                 plan.price_kobo,
                 reference,
+                {
+                  authorizationCode: data.authorization?.reusable
+                    ? data.authorization.authorization_code
+                    : undefined,
+                  authorizationEmail: data.customer?.email || undefined,
+                },
               );
             }
           }

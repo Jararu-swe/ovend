@@ -195,6 +195,7 @@ export default function TierComparison({
             plan={plan}
             isCurrent={plan.tier === currentTier}
             currentTier={currentTier}
+            currentStatus={currentStatus}
             canStartTrial={canStartTrial}
             onUpgrade={handleUpgrade}
             onStartTrial={handleStartTrial}

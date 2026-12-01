@@ -120,8 +120,12 @@ export default async function BillingPage() {
       percentage: (productCount / subscription.plan.product_limit) * 100,
     };
 
-    // Determine if user can start trial (never had paid subscription)
-    const canStartTrial = subscriptionPayments.length === 0;
+    // Determine if user can start a paid-tier trial (never had paid subscription and not currently active/trial/past_due)
+    const canStartTrial =
+      subscriptionPayments.length === 0 &&
+      subscription.status !== 'trial' &&
+      subscription.status !== 'active' &&
+      subscription.status !== 'past_due';
 
     return (
       <>

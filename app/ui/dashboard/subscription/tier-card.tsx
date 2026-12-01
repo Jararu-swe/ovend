@@ -1,6 +1,6 @@
 'use client';
 
-import { SubscriptionPlan, SubscriptionTier } from '@/app/lib/definitions';
+import { SubscriptionPlan, SubscriptionStatus, SubscriptionTier } from '@/app/lib/definitions';
 import FeatureList from './feature-list';
 import { formatPrice } from '@/app/lib/subscription-utils';
 
@@ -8,6 +8,7 @@ interface TierCardProps {
   plan: SubscriptionPlan;
   isCurrent: boolean;
   currentTier: SubscriptionTier;
+  currentStatus?: SubscriptionStatus;
   canStartTrial: boolean;
   onUpgrade: (tier: SubscriptionTier) => void;
   onStartTrial: (tier: SubscriptionTier) => void;
@@ -17,6 +18,7 @@ export default function TierCard({
   plan,
   isCurrent,
   currentTier,
+  currentStatus,
   canStartTrial,
   onUpgrade,
   onStartTrial,
@@ -38,6 +40,20 @@ export default function TierCard({
 
   const getActionButton = () => {
     if (isCurrent) {
+      // Allow renewing/activating paid plans when status is trial, past_due, cancelled, or inactive
+      if (plan.price_kobo > 0 && currentStatus && currentStatus !== 'active') {
+        return (
+          <button
+            type="button"
+            onClick={() => onUpgrade(plan.tier)}
+            className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-400 text-white font-medium rounded-xl shadow-sm transition-colors"
+            aria-label={`Pay now to activate ${plan.name} plan`}
+          >
+            {currentStatus === 'past_due' ? 'Pay Now to Restore' : 'Pay & Activate Plan'}
+          </button>
+        );
+      }
+
       return (
         <button
           type="button"
@@ -51,17 +67,25 @@ export default function TierCard({
     }
 
     if (isHigherTier) {
-      // Show trial button only for paid tiers when trial is available
       if (canStartTrial && plan.price_kobo > 0) {
         return (
-          <button
-            type="button"
-            onClick={() => onStartTrial(plan.tier)}
-            className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-colors"
-            aria-label={`Start 14-day trial for ${plan.name} tier`}
-          >
-            Start 14-Day Trial
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => onStartTrial(plan.tier)}
+              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-colors"
+              aria-label={`Start 14-day trial for ${plan.name} tier`}
+            >
+              Start 14-Day Trial
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpgrade(plan.tier)}
+              className="w-full py-2 px-4 border border-emerald-500 text-emerald-700 hover:bg-emerald-50 text-sm font-medium rounded-xl transition-colors"
+            >
+              Pay Now ({getPricingDisplay()})
+            </button>
+          </div>
         );
       }
 

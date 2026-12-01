@@ -121,6 +121,14 @@ export async function verifyPayment(reference: string): Promise<boolean> {
   }
 }
 
+export type PaystackAuthorization = {
+  authorization_code?: string;
+  reusable?: boolean;
+  last4?: string;
+  bank?: string;
+  brand?: string;
+};
+
 export type PaystackVerifyDetails =
   | {
       ok: true;
@@ -130,6 +138,8 @@ export type PaystackVerifyDetails =
       currency: string;
       metadata: any;
       paid_at?: string;
+      authorization?: PaystackAuthorization;
+      customerEmail?: string;
     }
   | { ok: false; error: string };
 
@@ -166,11 +176,70 @@ export async function verifyPaymentDetails(
             currency: String(d.currency ?? "NGN"),
             metadata: d.metadata ?? null,
             paid_at: d.paid_at ?? d.paidAt ?? undefined,
+            authorization: d.authorization
+              ? {
+                  authorization_code: d.authorization.authorization_code,
+                  reusable: Boolean(d.authorization.reusable),
+                  last4: d.authorization.last4,
+                  bank: d.authorization.bank,
+                  brand: d.authorization.brand,
+                }
+              : undefined,
+            customerEmail: d.customer?.email || undefined,
           }
         : { error: `Payment status is ${String(d.status)}` }),
     } as PaystackVerifyDetails;
   } catch (error: any) {
     return { ok: false, error: error?.message || "Payment verification error" };
+  }
+}
+
+export async function chargePaystackAuthorization(params: {
+  email: string;
+  amountKobo: number;
+  authorizationCode: string;
+  reference: string;
+  metadata?: Record<string, any>;
+}): Promise<{ ok: boolean; reference?: string; error?: string }> {
+  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!secretKey) {
+    return { ok: false, error: "Paystack secret key not configured" };
+  }
+
+  try {
+    const response = await fetch(
+      "https://api.paystack.co/transaction/charge_authorization",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: params.email,
+          amount: params.amountKobo,
+          authorization_code: params.authorizationCode,
+          reference: params.reference,
+          currency: "NGN",
+          metadata: params.metadata,
+        }),
+      },
+    );
+
+    const data = await response.json();
+    if (!response.ok || !data?.status || data?.data?.status !== "success") {
+      return {
+        ok: false,
+        error: data?.data?.gateway_response || data?.message || "Recurring charge failed",
+      };
+    }
+
+    return {
+      ok: true,
+      reference: String(data.data.reference || params.reference),
+    };
+  } catch (error: any) {
+    return { ok: false, error: error?.message || "Recurring charge error" };
   }
 }
 

@@ -6,7 +6,10 @@
  * subscription tier upgrades.
  */
 
-import { verifyPaymentDetails, PaystackVerifyDetails } from './paystack';
+import {
+  verifyPaymentDetails,
+  type PaystackAuthorization,
+} from './paystack';
 import { getSubscriptionPlan } from './subscriptions';
 import { SubscriptionTier } from './definitions';
 
@@ -37,6 +40,10 @@ export interface SubscriptionPaymentVerifyResult {
   ok: boolean;
   vendorId?: string;
   tier?: string;
+  amount?: number;
+  currency?: string;
+  authorization?: PaystackAuthorization;
+  customerEmail?: string;
   error?: string;
 }
 
@@ -76,27 +83,39 @@ export async function initializeSubscriptionPayment(
     return { ok: false, error: 'Invalid subscription tier' };
   }
   
+  // Optional Paystack Plan Code for Paystack-managed recurring subscriptions
+  const planCode =
+    request.tier === 'pro'
+      ? process.env.PAYSTACK_PRO_PLAN_CODE
+      : process.env.PAYSTACK_BUSINESS_PLAN_CODE;
+
   // Generate unique reference with SUB- prefix
   const reference = `SUB-${request.vendorId.slice(0, 8)}-${Date.now()}`;
   
   try {
+    const payload: Record<string, any> = {
+      email: request.email,
+      amount: plan.price_kobo,
+      reference,
+      callback_url: request.callbackUrl,
+      metadata: {
+        vendorId: request.vendorId,
+        tier: request.tier,
+        type: 'subscription'
+      }
+    };
+
+    if (planCode) {
+      payload.plan = planCode;
+    }
+
     const response = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${secretKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        email: request.email,
-        amount: plan.price_kobo,
-        reference,
-        callback_url: request.callbackUrl,
-        metadata: {
-          vendorId: request.vendorId,
-          tier: request.tier,
-          type: 'subscription'
-        }
-      }),
+      body: JSON.stringify(payload),
     });
     
     const data = await response.json();
@@ -156,6 +175,10 @@ export async function verifySubscriptionPayment(
   return {
     ok: true,
     vendorId: metadata.vendorId,
-    tier: metadata.tier
+    tier: metadata.tier,
+    amount: result.amount,
+    currency: result.currency,
+    authorization: result.authorization,
+    customerEmail: result.customerEmail,
   };
 }
