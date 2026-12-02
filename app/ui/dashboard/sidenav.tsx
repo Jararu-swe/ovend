@@ -33,22 +33,22 @@ export default async function SideNav() {
     | undefined;
 
   return (
-    <div className="flex h-full flex-col bg-white border-r border-slate-200/80">
+    <div className="flex h-full flex-col bg-white/95 backdrop-blur-sm border-b md:border-b-0 md:border-r border-[#E6E0D4]">
       {/* Logo area */}
       <Link
-        className="flex h-16 items-center gap-3 px-5 border-b border-slate-100 md:h-[72px] shrink-0"
+        className="flex h-16 items-center gap-3 px-5 border-b border-[#E6E0D4]/70 md:h-[72px] shrink-0"
         href="/"
       >
         <VendleLogo />
         <div className="hidden md:block ml-1">
-          <p className="text-[10px] text-slate-400 font-medium -mt-0.5">
-            {isAdmin ? 'Platform Admin' : teamPermissions ? 'Team Dashboard' : 'Vendor Dashboard'}
+          <p className="text-[10px] text-[#5C6460] font-semibold uppercase tracking-[0.14em]">
+            {isAdmin ? 'Platform Admin' : teamPermissions ? 'Team Workspace' : 'Merchant'}
           </p>
         </div>
       </Link>
 
       {/* Navigation */}
-      <div className="flex grow flex-row justify-between space-x-2 overflow-y-auto px-3 py-3 md:flex-col md:space-x-0 md:space-y-1">
+      <div className="flex grow flex-row justify-between space-x-1.5 overflow-y-auto px-2.5 py-2.5 md:flex-col md:space-x-0 md:space-y-1 md:px-3 md:py-3">
         <NavLinks newOrdersCount={newOrdersCount} teamPermissions={teamPermissions} isAdmin={isAdmin} />
         <div className="hidden h-auto w-full grow md:block" />
         <SignOutButton />

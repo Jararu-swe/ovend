@@ -52,8 +52,8 @@ export function HorizontalScrollStory() {
   const x = useTransform(scrollYProgress, [0, 0.8, 1], ["0%", "-80%", "-80%"]);
   const backgroundColor = useTransform(
     scrollYProgress,
-    [0, 0.2, 0.4, 0.6, 0.8, 1],
-    ["#0A1110", "#0f172a", "#1e1b4b", "#022c22", "#450a0a", "#450a0a"],
+    [0, 0.25, 0.5, 0.75, 1],
+    ["#141917", "#121E1A", "#152328", "#183153", "#141917"],
   );
   const textX = useTransform(
     scrollYProgress,
@@ -61,8 +61,8 @@ export function HorizontalScrollStory() {
     ["0%", "20%", "20%"],
   );
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
+    stiffness: 380,
+    damping: 36,
     restDelta: 0.001,
   });
 
@@ -74,9 +74,9 @@ export function HorizontalScrollStory() {
     >
       <div className="sticky top-0 flex h-screen items-center overflow-hidden">
         {/* Progress bar */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-white/5 z-50">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-50">
           <motion.div
-            className="h-full bg-emerald-500 origin-left"
+            className="h-full bg-[#0E6B47] origin-left"
             style={{ scaleX }}
           />
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { StoreTheme } from '@/app/lib/definitions';
+import { getButtonStyles } from '@/app/lib/utils';
 
 interface ButtonsPanelProps {
   theme: StoreTheme;
@@ -13,18 +14,23 @@ export default function ButtonsPanel({ theme, onChange }: ButtonsPanelProps) {
     theme.button_radius === 'pill' ? 'rounded-full' : 'rounded-lg';
 
   const getPreviewStyle = (style: string) => {
-    switch (style) {
-      case 'outline': return { border: `2px solid ${theme.primary_color}`, color: theme.primary_color, backgroundColor: 'transparent' };
-      case 'soft': return { backgroundColor: `${theme.primary_color}20`, color: theme.primary_color, border: 'none' };
-      case 'glass': return { backgroundColor: `${theme.surface_color || '#fff'}cc`, backdropFilter: 'blur(8px)', border: `1px solid ${theme.border_color || '#e2e8f0'}`, color: theme.primary_color };
-      default: return { backgroundColor: theme.primary_color, color: '#ffffff', border: 'none' };
-    }
+    const resolved = getButtonStyles({
+      ...theme,
+      button_style: (style || 'solid') as StoreTheme['button_style'],
+    });
+    return resolved.style;
   };
 
   return (
     <div className="p-4 space-y-5">
       {/* Live button preview */}
-      <div className="rounded-xl border border-slate-100 bg-slate-50 p-6 flex items-center justify-center">
+      <div
+        className="rounded-xl border p-6 flex items-center justify-center transition-colors"
+        style={{
+          backgroundColor: theme.surface_color || '#f8fafc',
+          borderColor: theme.border_color || '#e2e8f0',
+        }}
+      >
         <button
           type="button"
           className={`px-6 py-2.5 text-sm font-bold transition-all ${btnRadiusClass}`}

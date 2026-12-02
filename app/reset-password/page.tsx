@@ -3,7 +3,7 @@
 import { FormEvent, Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import VendleLogo from '@/app/ui/vendle-logo';
+import { AuthShell } from '@/app/ui/auth-shell';
 import {
   KeyIcon,
   ArrowRightIcon,
@@ -148,25 +148,20 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex justify-center">
-          <Link href="/">
-            <VendleLogo />
-          </Link>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm animate-pulse space-y-4">
-              <div className="h-6 bg-slate-200 rounded w-1/2" />
-              <div className="h-10 bg-slate-200 rounded" />
-            </div>
-          }
-        >
-          <ResetPasswordForm />
-        </Suspense>
-      </div>
-    </main>
+    <AuthShell
+      title="Set a new password."
+      subtitle="Choose a strong password to protect your merchant account and payout credentials."
+    >
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-[#E6E0D4] bg-white p-8 shadow-sm animate-pulse space-y-4">
+            <div className="h-6 bg-[#F3EFE6] rounded w-1/2" />
+            <div className="h-10 bg-[#F3EFE6] rounded" />
+          </div>
+        }
+      >
+        <ResetPasswordForm />
+      </Suspense>
+    </AuthShell>
   );
 }

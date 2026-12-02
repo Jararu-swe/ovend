@@ -8,10 +8,22 @@
   --font-inter: 'Inter', sans-serif;
   --font-lusitana: 'Lusitana', serif;
   --font-pacifico: 'Pacifico', cursive;
+
+  /* Vendle Editorial + Tambari Surface Tokens */
+  --surface-parchment: #FAF8F4;
+  --surface-sand: #F3EFE6;
+  --surface-card: #FFFFFF;
+  --border-stone: #E6E0D4;
+  --ink: #141917;
+  --ink-muted: #5C6460;
+  --heritage-emerald: #0E6B47;
+  --adire-indigo: #183153;
 }
 
 body {
   font-family: var(--font-inter);
+  background-color: var(--surface-parchment);
+  color: var(--ink);
 }
 
 input[type='number'] {

@@ -14,6 +14,13 @@ import {
   getSectionSpacing as getCustomSectionSpacing, 
   DIVIDER_PATHS
 } from '@/app/lib/customization-helpers';
+import {
+  getContrastRatio,
+  getReadableTextColor,
+  ensureSurfaceTextContrast,
+  getAdaptiveGlassSurface,
+  isDarkColor,
+} from '@/app/lib/color-contrast';
 
 // ─── Shared style helpers ─────────────────────────────────────
 
@@ -358,7 +365,10 @@ type Entrance = { className: string; style: string };
 function AnnouncementBar({ content, theme, entrance }: { content: Record<string, any>; theme: StoreTheme; entrance: Entrance }) {
   const text = content.text || 'Special offer — limited time!';
   const bgColor = content.bg_color || theme.primary_color;
-  const textColor = content.text_color || '#ffffff';
+  const textColor =
+    content.text_color && getContrastRatio(content.text_color, bgColor) >= 4.5
+      ? content.text_color
+      : getReadableTextColor(bgColor);
   const spacing = getSectionSpacing(theme.spacing || 'comfortable');
 
   return (
@@ -411,27 +421,28 @@ function FeaturedProducts({
           return (
             <div
               key={product.id}
-              className={`min-w-[160px] max-w-[180px] flex-shrink-0 snap-start group overflow-hidden bg-white shadow-sm border transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${e.className}`}
+              className={`min-w-[160px] max-w-[180px] flex-shrink-0 snap-start group overflow-hidden shadow-sm border transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${e.className}`}
               style={{
                 animationDelay: `${idx * 80}ms`,
+                backgroundColor: theme.surface_color || '#ffffff',
                 borderColor: theme.border_color || '#e2e8f0',
                 borderRadius: theme.border_radius === 'sharp' ? '0' : theme.border_radius === 'pill' ? '1.5rem' : '1rem',
                 ['--tw-ring-color' as any]: theme.primary_color,
               } as React.CSSProperties}
             >
               {product.image_url ? (
-                <div className="aspect-square relative overflow-hidden bg-slate-50">
+                <div className="aspect-square relative overflow-hidden" style={{ backgroundColor: `${theme.border_color || '#e2e8f0'}33` }}>
                   <Image src={product.image_url} alt={product.name} fill className="object-cover transition-transform duration-500 group-hover:scale-110" />
                 </div>
               ) : (
-                <div className="aspect-square flex items-center justify-center bg-slate-50 text-slate-200">
+                <div className="aspect-square flex items-center justify-center opacity-30" style={{ backgroundColor: `${theme.border_color || '#e2e8f0'}33`, color: theme.text_color }}>
                   <StoreIcon name="cart" theme={theme} className="h-10 w-10" />
                 </div>
               )}
               <div className="p-3">
-                <h4 className="text-sm font-bold truncate" style={{ color: theme.text_color }}>{product.name}</h4>
+                <h4 className="text-sm font-bold truncate" style={{ color: theme.heading_color || theme.text_color }}>{product.name}</h4>
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-sm font-bold" style={{ color: theme.primary_color }}>{formatCurrency(product.price)}</span>
+                  <span className="text-sm font-bold" style={{ color: ensureSurfaceTextContrast(theme.primary_color, theme.surface_color || '#ffffff', 4.5) }}>{formatCurrency(product.price)}</span>
                   <button 
                     onClick={() => onAddToCart(product)} 
                     className={`h-7 w-7 flex items-center justify-center ${btn.className}`} 
@@ -474,7 +485,9 @@ function Testimonials({ content, theme, entrance }: { content: Record<string, an
               style={{
                 animationDelay: `${i * 100}ms`,
                 borderColor: theme.border_color || '#e2e8f0',
-                backgroundColor: theme.glass_effect ? 'rgba(255, 255, 255, 0.4)' : (theme.surface_color || '#ffffff'),
+                backgroundColor: theme.glass_effect
+                  ? getAdaptiveGlassSurface(theme.surface_color, 0.58)
+                  : (theme.surface_color || '#ffffff'),
                 backdropFilter: theme.glass_effect ? 'blur(12px)' : undefined,
                 WebkitBackdropFilter: theme.glass_effect ? 'blur(12px)' : undefined,
                 borderRadius: theme.border_radius === 'sharp' ? '0' : theme.border_radius === 'pill' ? '1.5rem' : '1rem',
@@ -490,8 +503,11 @@ function Testimonials({ content, theme, entrance }: { content: Record<string, an
               </p>
               <div className="flex items-center gap-3 border-t pt-3" style={{ borderColor: `${theme.border_color || '#e2e8f0'}80` }}>
                 <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                  style={{ backgroundColor: theme.primary_color }}
+                  className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold"
+                  style={{
+                    backgroundColor: theme.primary_color,
+                    color: getReadableTextColor(theme.primary_color),
+                  }}
                 >
                   {q.name?.charAt(0)?.toUpperCase() || '?'}
                 </div>
@@ -583,7 +599,13 @@ function TrustBadges({ content, theme, entrance }: { content: Record<string, any
                 borderRadius: getBorderRadiusClass(theme.border_radius as any) === 'rounded-none' ? '0' : '1rem',
               }}
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: `${theme.primary_color}12`, color: theme.primary_color }}>
+              <div
+                className="flex h-10 w-10 items-center justify-center rounded-full"
+                style={{
+                  backgroundColor: `${ensureSurfaceTextContrast(theme.primary_color, theme.surface_color || '#ffffff', 4.5)}18`,
+                  color: ensureSurfaceTextContrast(theme.primary_color, theme.surface_color || '#ffffff', 4.5),
+                }}
+              >
                 {svgIcon || <span className="text-xl">{badge.icon}</span>}
               </div>
               <span className="text-xs font-semibold" style={{ color: theme.text_color }}>{badge.label}</span>
@@ -659,8 +681,12 @@ function BackToTop({ theme }: { theme: StoreTheme }) {
   return (
     <button
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed bottom-20 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full text-white shadow-2xl transition-all duration-300 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-      style={{ backgroundColor: theme.primary_color, '--tw-ring-color': theme.primary_color } as any as React.CSSProperties}
+      className="fixed bottom-20 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full shadow-2xl transition-all duration-300 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      style={{
+        backgroundColor: theme.primary_color,
+        color: getReadableTextColor(theme.primary_color),
+        '--tw-ring-color': theme.primary_color,
+      } as any as React.CSSProperties}
       aria-label="Back to top"
     >
       <ChevronUpIcon className="h-5 w-5" strokeWidth={2.5} />
@@ -930,8 +956,14 @@ function Newsletter({ content, theme, entrance }: { content: Record<string, any>
           <input
             type="email"
             placeholder={content.placeholder || 'your@email.com'}
-            className="flex-1 px-4 py-3 text-sm bg-slate-50 border border-slate-200 outline-none focus:ring-2 focus:ring-offset-1"
-            style={{ borderRadius: theme.button_radius === 'sharp' ? '0' : '0.75rem', '--tw-ring-color': theme.primary_color } as any}
+            className="flex-1 px-4 py-3 text-sm border outline-none focus:ring-2 focus:ring-offset-1"
+            style={{
+              backgroundColor: isDarkColor(theme.surface_color) ? 'rgba(255,255,255,0.06)' : '#f8fafc',
+              color: theme.text_color,
+              borderColor: theme.border_color || '#e2e8f0',
+              borderRadius: theme.button_radius === 'sharp' ? '0' : '0.75rem',
+              '--tw-ring-color': theme.primary_color,
+            } as any}
           />
           <button
             className={`px-6 py-3 text-sm font-bold shadow-sm whitespace-nowrap ${btn.className}`}

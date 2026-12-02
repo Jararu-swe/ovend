@@ -2,59 +2,77 @@
 
 import { useState } from 'react';
 import { StoreTheme } from '@/app/lib/definitions';
+import {
+  analyzePaletteHealth,
+  ensureSurfaceTextContrast,
+  getContrastRatio,
+  hexToHsl,
+  isDarkColor,
+  normalizeHex,
+  tameSaturation,
+} from '@/app/lib/color-contrast';
 
 interface ColorsPanelProps {
   theme: StoreTheme;
   onChange: (key: keyof StoreTheme, value: any) => void;
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const h = hex.replace('#', '');
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-}
-function luminance([r, g, b]: [number, number, number]): number {
-  const [rs, gs, bs] = [r, g, b].map((c) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
-}
-function contrastRatio(c1: string, c2: string): number {
-  const l1 = luminance(hexToRgb(c1));
-  const l2 = luminance(hexToRgb(c2));
-  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-}
 function contrastBadge(fg: string, bg: string): { label: string; color: string } | null {
-  if (!fg?.match(/^#[0-9a-fA-F]{6}$/) || !bg?.match(/^#[0-9a-fA-F]{6}$/)) return null;
-  const ratio = contrastRatio(fg, bg);
-  if (ratio >= 7) return { label: `AAA (${ratio.toFixed(1)})`, color: 'text-emerald-600 bg-emerald-50' };
-  if (ratio >= 4.5) return { label: `AA (${ratio.toFixed(1)})`, color: 'text-emerald-600 bg-emerald-50' };
-  if (ratio >= 3) return { label: `AA-L (${ratio.toFixed(1)})`, color: 'text-amber-600 bg-amber-50' };
-  return { label: `Fail (${ratio.toFixed(1)})`, color: 'text-red-500 bg-red-50' };
+  const normFg = normalizeHex(fg, '');
+  const normBg = normalizeHex(bg, '');
+  if (!normFg || !normBg) return null;
+  const ratio = getContrastRatio(normFg, normBg);
+  if (ratio >= 7) return { label: `AAA (${ratio.toFixed(1)})`, color: 'text-[#0E6B47] bg-[#E7F3ED]' };
+  if (ratio >= 4.5) return { label: `AA (${ratio.toFixed(1)})`, color: 'text-[#0E6B47] bg-[#E7F3ED]' };
+  if (ratio >= 3) return { label: `AA-L (${ratio.toFixed(1)})`, color: 'text-amber-700 bg-amber-50' };
+  return { label: `Low (${ratio.toFixed(1)})`, color: 'text-red-600 bg-red-50' };
 }
 
-function ColorInput({ label, value, onChange, contrastAgainst }: { label: string; value: string; onChange: (val: string) => void; contrastAgainst?: string }) {
+function ColorInput({
+  label,
+  value,
+  onChange,
+  contrastAgainst,
+  saturationLimit,
+}: {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  contrastAgainst?: string;
+  saturationLimit?: number;
+}) {
   const badge = contrastAgainst ? contrastBadge(value, contrastAgainst) : null;
+  const normalized = normalizeHex(value, '');
+  const sat = normalized ? hexToHsl(normalized).s : 0;
+  const showSatWarning = saturationLimit !== undefined && sat > saturationLimit;
+
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-100 px-3 py-2.5 transition hover:border-slate-200 hover:bg-slate-50/50">
+    <div className="flex items-center gap-3 rounded-xl border border-[#E6E0D4] px-3 py-2.5 transition hover:border-[#141917]/25 hover:bg-[#FAF8F4]/70">
       <input
         type="color"
-        value={value}
+        value={normalized || '#000000'}
         onChange={(e) => onChange(e.target.value)}
-        className="h-8 w-8 shrink-0 cursor-pointer rounded-lg border border-slate-200"
+        className="h-8 w-8 shrink-0 cursor-pointer rounded-lg border border-[#E6E0D4]"
       />
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-slate-700">{label}</label>
-          {badge && (
-            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${badge.color}`}>{badge.label}</span>
-          )}
+        <div className="flex items-center justify-between gap-1.5">
+          <label className="text-xs font-semibold text-[#141917]">{label}</label>
+          <div className="flex items-center gap-1">
+            {showSatWarning && (
+              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full text-amber-700 bg-amber-50">
+                Sat {sat}%
+              </span>
+            )}
+            {badge && (
+              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${badge.color}`}>{badge.label}</span>
+            )}
+          </div>
         </div>
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="mt-0.5 w-full bg-transparent text-[11px] font-mono text-slate-500 outline-none"
+          className="mt-0.5 w-full bg-transparent text-[11px] font-mono text-[#5C6460] outline-none"
           placeholder="#000000"
         />
       </div>
@@ -62,16 +80,16 @@ function ColorInput({ label, value, onChange, contrastAgainst }: { label: string
   );
 }
 
-// ─── Gradient Presets ────────────────────────────────────────
+// ─── Gradient Presets (Tailored, Balanced Saturation) ────────
 
 const GRADIENT_PRESETS = [
   { name: 'None', value: null },
-  { name: 'Sunset', value: 'linear-gradient(135deg, #FF512F 0%, #DD2476 100%)' },
-  { name: 'Deep Sea', value: 'linear-gradient(135deg, #2b5876 0%, #4e4376 100%)' },
-  { name: 'Emerald', value: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' },
-  { name: 'Midnight', value: 'linear-gradient(135deg, #232526 0%, #414345 100%)' },
-  { name: 'Rose', value: 'linear-gradient(135deg, #e91e63 0%, #ff6090 100%)' },
-  { name: 'Ocean', value: 'linear-gradient(135deg, #2196f3 0%, #00bcd4 100%)' },
+  { name: 'Heritage', value: 'linear-gradient(135deg, #0E6B47 0%, #094D33 100%)' },
+  { name: 'Adire', value: 'linear-gradient(135deg, #183153 0%, #0F223D 100%)' },
+  { name: 'Terracotta', value: 'linear-gradient(135deg, #9A3412 0%, #7C2D12 100%)' },
+  { name: 'Obsidian', value: 'linear-gradient(135deg, #18181B 0%, #27272A 100%)' },
+  { name: 'Rosewood', value: 'linear-gradient(135deg, #9F1239 0%, #881337 100%)' },
+  { name: 'Slate', value: 'linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%)' },
 ];
 
 // ─── Gradient Stop Type ───────────────────────────────────────
@@ -324,33 +342,102 @@ function GradientEditor({
 export default function ColorsPanel({ theme, onChange }: ColorsPanelProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  const health = analyzePaletteHealth(theme);
+  const surfaceBg = theme.surface_color || theme.background_color;
+
+  const handleAutoBalance = () => {
+    // 1. Tame overly bright/neon background saturation while keeping light/dark mood
+    const bgNorm = normalizeHex(theme.background_color, '#faf8f4');
+    const bgHsl = hexToHsl(bgNorm);
+    const nextBg =
+      bgHsl.s > 45 && bgHsl.l > 14 && bgHsl.l < 97
+        ? tameSaturation(bgNorm, 35)
+        : bgNorm;
+    if (nextBg !== bgNorm) {
+      onChange('background_color', nextBg);
+    }
+
+    // 2. Calm oversaturated body text and enforce >= 4.5:1 contrast on both bg and card surface
+    const textTamed = tameSaturation(normalizeHex(theme.text_color, '#141917'), 42);
+    let nextText = ensureSurfaceTextContrast(textTamed, nextBg, 4.5);
+    nextText = ensureSurfaceTextContrast(nextText, surfaceBg, 4.5);
+    if (nextText !== normalizeHex(theme.text_color, '')) {
+      onChange('text_color', nextText);
+    }
+
+    // 3. Enforce crisp heading contrast on surface
+    const nextHeading = ensureSurfaceTextContrast(theme.heading_color, surfaceBg, 4.5);
+    if (nextHeading !== normalizeHex(theme.heading_color, '')) {
+      onChange('heading_color', nextHeading);
+    }
+
+    // 4. Keep border subtle relative to light vs dark background
+    if (!theme.border_color) {
+      onChange('border_color', isDarkColor(nextBg) ? '#27272a' : '#e6e0d4');
+    }
+  };
+
   return (
     <div className="p-4 space-y-6">
       {/* Color swatches preview */}
-      <div className="flex items-center gap-1.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/50">
+      <div className="flex items-center gap-1.5 p-3 rounded-2xl bg-[#FAF8F4] border border-[#E6E0D4]">
         {[theme.primary_color, theme.secondary_color, theme.accent_color, theme.background_color, theme.surface_color, theme.text_color, theme.heading_color, theme.border_color].map((c, i) => (
           <div key={i} className="h-6 flex-1 rounded-lg ring-1 ring-black/5" style={{ backgroundColor: c }} />
         ))}
       </div>
 
-      {/* Color inputs */}
-      <div className="space-y-3">
-        <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-slate-400 px-1">Brand Colors</h3>
-        <ColorInput label="Primary" value={theme.primary_color} onChange={(v) => onChange('primary_color', v)} contrastAgainst={theme.background_color} />
-        <ColorInput label="Secondary" value={theme.secondary_color} onChange={(v) => onChange('secondary_color', v)} contrastAgainst={theme.background_color} />
-        <ColorInput label="Accent" value={theme.accent_color} onChange={(v) => onChange('accent_color', v)} contrastAgainst={theme.background_color} />
+      {/* Live Contrast & Saturation Monitor */}
+      <div
+        className={`rounded-xl border p-3 text-xs ${
+          health.issues.length === 0
+            ? 'border-[#0E6B47]/20 bg-[#E7F3ED]/60 text-[#094D33]'
+            : 'border-amber-300 bg-amber-50/80 text-amber-900'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold">
+            {health.issues.length === 0 ? 'Accessible contrast & balanced saturation' : 'Palette warnings detected'}
+          </span>
+          <span className="text-[10px] font-mono tabular-nums opacity-80">
+            Text {Math.min(health.textOnBg, health.textOnSurface).toFixed(1)}:1
+          </span>
+        </div>
+        {health.issues.length > 0 && (
+          <>
+            <ul className="mt-1.5 space-y-0.5 text-[11px] opacity-90 list-disc pl-4">
+              {health.issues.map((issue, idx) => (
+                <li key={idx}>{issue}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={handleAutoBalance}
+              className="mt-2.5 w-full rounded-lg bg-[#141917] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0E6B47] active:scale-[0.98]"
+            >
+              Auto-Balance Contrast & Saturation
+            </button>
+          </>
+        )}
       </div>
 
-      <div className="space-y-3">
-        <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-slate-400 px-1">Interface</h3>
-        <ColorInput label="Background" value={theme.background_color} onChange={(v) => onChange('background_color', v)} />
-        <ColorInput label="Surface" value={theme.surface_color} onChange={(v) => onChange('surface_color', v)} />
+      {/* Color inputs */}
+      <div className="space-y-2.5">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C6460] px-1">Brand Colors</h3>
+        <ColorInput label="Primary" value={theme.primary_color} onChange={(v) => onChange('primary_color', v)} />
+        <ColorInput label="Secondary" value={theme.secondary_color} onChange={(v) => onChange('secondary_color', v)} />
+        <ColorInput label="Accent" value={theme.accent_color} onChange={(v) => onChange('accent_color', v)} />
+      </div>
+
+      <div className="space-y-2.5">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C6460] px-1">Interface Surfaces</h3>
+        <ColorInput label="Background" value={theme.background_color} onChange={(v) => onChange('background_color', v)} saturationLimit={55} />
+        <ColorInput label="Card Surface" value={theme.surface_color} onChange={(v) => onChange('surface_color', v)} />
         <ColorInput label="Borders" value={theme.border_color} onChange={(v) => onChange('border_color', v)} />
       </div>
 
-      <div className="space-y-3">
-        <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-slate-400 px-1">Typography</h3>
-        <ColorInput label="Body Text" value={theme.text_color} onChange={(v) => onChange('text_color', v)} contrastAgainst={theme.background_color} />
+      <div className="space-y-2.5">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C6460] px-1">Typography</h3>
+        <ColorInput label="Body Text" value={theme.text_color} onChange={(v) => onChange('text_color', v)} contrastAgainst={theme.background_color} saturationLimit={60} />
         <ColorInput label="Headings" value={theme.heading_color} onChange={(v) => onChange('heading_color', v)} contrastAgainst={theme.surface_color} />
       </div>
 

@@ -10,11 +10,12 @@ import TypographyPanel from '@/app/ui/customize/panels/typography-panel';
 import LayoutPanel from '@/app/ui/customize/panels/layout-panel';
 import ButtonsPanel from '@/app/ui/customize/panels/buttons-panel';
 import BrandPanel from '@/app/ui/customize/panels/brand-panel';
+import TambariPanel from '@/app/ui/customize/panels/tambari-panel';
 import AdvancedPanel from '@/app/ui/customize/panels/advanced-panel';
 import IconographyPanel from '@/app/ui/customize/panels/iconography-panel';
 import DesignTokensPanel from '@/app/ui/customize/panels/design-tokens-panel';
 
-type PanelId = 'home' | 'themes' | 'sections' | 'section-detail' | 'colors' | 'typography' | 'layout' | 'buttons' | 'brand' | 'iconography' | 'advanced' | 'design-tokens';
+type PanelId = 'home' | 'themes' | 'sections' | 'section-detail' | 'colors' | 'typography' | 'layout' | 'buttons' | 'brand' | 'tambari' | 'iconography' | 'advanced' | 'design-tokens';
 
 interface EditorSidebarProps {
   isOpen: boolean;
@@ -73,6 +74,12 @@ export default function EditorSidebar({
       label: 'Brand & Logo',
       description: 'Logo, position & store identity',
       icon: <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M6 6h.008v.008H6V6Z" /></svg>,
+    },
+    {
+      id: 'tambari',
+      label: 'Tambari Studio',
+      description: 'Craft custom store emblem & backdrop',
+      icon: <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><circle cx="12" cy="12" r="8.5" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 3.5v17M3.5 12h17M7.5 7.5l9 9M16.5 7.5l-9 9" /></svg>,
     },
     {
       id: 'sections',
@@ -230,6 +237,11 @@ export default function EditorSidebar({
                 {/* Brand panel */}
                 {currentPanel.id === 'brand' && (
                   <BrandPanel theme={localTheme} onChange={onThemeChange} />
+                )}
+
+                {/* Custom Tambari Studio panel */}
+                {currentPanel.id === 'tambari' && (
+                  <TambariPanel theme={localTheme} onChange={onThemeChange} />
                 )}
 
                 {/* Iconography panel */}

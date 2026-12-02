@@ -1,30 +1,27 @@
 import {
   BanknotesIcon,
-  ClockIcon,
   ShoppingBagIcon,
   ClipboardDocumentListIcon,
-  StarIcon,
+  ClockIcon,
 } from '@heroicons/react/24/outline';
-import { lusitana } from '@/app/ui/fonts';
+import { formatCurrency } from '@/app/lib/utils';
 
 const iconMap = {
   revenue: BanknotesIcon,
   products: ShoppingBagIcon,
   orders: ClipboardDocumentListIcon,
-  bestSelling: StarIcon,
+  bestSelling: ClockIcon,
 };
 
-import { formatCurrency } from '@/app/lib/utils';
-
-export default async function CardWrapper({ 
-  stats 
-}: { 
+export default async function CardWrapper({
+  stats,
+}: {
   stats: {
     numberOfOrders: number;
     totalRevenue: number;
     numberOfProducts: number;
     numberOfPendingOrders: number;
-  }
+  };
 }) {
   return (
     <>
@@ -37,10 +34,10 @@ export default async function CardWrapper({
 }
 
 const colorMap = {
-  revenue: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-  orders: 'bg-blue-50 text-blue-600 border-blue-100',
-  products: 'bg-purple-50 text-purple-600 border-purple-100',
-  bestSelling: 'bg-amber-50 text-amber-600 border-amber-100',
+  revenue: 'bg-[#E7F3ED] text-[#0E6B47] border-[#0E6B47]/15',
+  orders: 'bg-[#EBF0F7] text-[#183153] border-[#183153]/15',
+  products: 'bg-[#F3EFE6] text-[#141917] border-[#E6E0D4]',
+  bestSelling: 'bg-amber-50 text-amber-800 border-amber-200/80',
 };
 
 export function Card({
@@ -56,14 +53,18 @@ export function Card({
   const colorClass = colorMap[type];
 
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm transition hover:shadow-md">
+    <div className="rounded-2xl border border-[#E6E0D4] bg-white p-5 transition-colors hover:border-[#141917]/20">
       <div className="flex items-center gap-4">
-        <div className={`flex h-12 w-12 items-center justify-center rounded-xl border ${colorClass}`}>
-          {Icon ? <Icon className="h-6 w-6" /> : null}
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${colorClass}`}>
+          {Icon ? <Icon className="h-5 w-5" /> : null}
         </div>
-        <div>
-          <h3 className="text-sm font-medium text-slate-500">{title}</h3>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{value}</p>
+        <div className="min-w-0">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6460]">
+            {title}
+          </h3>
+          <p className="mt-1 truncate text-2xl font-bold tracking-tight text-[#141917] tabular-nums">
+            {value}
+          </p>
         </div>
       </div>
     </div>

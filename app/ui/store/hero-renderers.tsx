@@ -9,6 +9,10 @@ import {
   getBorderRadiusClass,
   getCustomPadding,
 } from "@/app/lib/utils";
+import {
+  getReadableTextColor,
+  ensureSurfaceTextContrast,
+} from "@/app/lib/color-contrast";
 import Image from "next/image";
 
 interface Entrance {
@@ -43,6 +47,11 @@ export function StandardHero({
     theme.header_style === "transparent"
       ? `calc(${spacing.section} + 2rem)`
       : spacing.section;
+  const heroBg =
+    theme.primary_gradient ||
+    `linear-gradient(135deg, ${theme.primary_color}, ${theme.secondary_color})`;
+  const heroText = hasImage ? "#ffffff" : getReadableTextColor(heroBg);
+  const heroSubText = heroText === "#ffffff" ? "rgba(255,255,255,0.82)" : "rgba(15,23,42,0.82)";
 
   return (
     <div
@@ -64,22 +73,15 @@ export function StandardHero({
             />
           </div>
           <div
-            className="absolute inset-0"
-            style={{
-              background: theme.primary_gradient
-                ? `${theme.primary_gradient}dd`
-                : `linear-gradient(135deg, ${theme.primary_color}dd, ${theme.secondary_color}aa)`,
-            }}
+            className="absolute inset-0 opacity-80"
+            style={{ background: heroBg }}
           />
+          <div className="absolute inset-0 bg-slate-950/35" />
         </>
       ) : (
         <div
           className="absolute inset-0"
-          style={{
-            background:
-              theme.primary_gradient ||
-              `linear-gradient(135deg, ${theme.primary_color}, ${theme.secondary_color})`,
-          }}
+          style={{ background: heroBg }}
         />
       )}
       <div
@@ -109,14 +111,14 @@ export function StandardHero({
         <h2
           className="text-3xl md:text-4xl font-bold tracking-tight leading-tight"
           style={{
-            color: theme.heading_color || "#ffffff",
+            color: heroText,
             fontFamily: FONT_MAP[theme.heading_font] || theme.heading_font,
-            textShadow: "0 2px 8px rgba(0,0,0,0.3)",
+            textShadow: heroText === "#ffffff" ? "0 2px 10px rgba(0,0,0,0.28)" : undefined,
           }}
         >
           {content.title || "Welcome to our store"}
         </h2>
-        <p className="mt-3 text-white/75 text-sm md:text-base max-w-[380px] leading-relaxed">
+        <p className="mt-3 text-sm md:text-base max-w-[380px] leading-relaxed" style={{ color: heroSubText }}>
           {content.subtitle || "Browse our collection and order directly."}
         </p>
         {content.cta_text && (
@@ -127,7 +129,7 @@ export function StandardHero({
               {
                 ...btn.style,
                 backgroundColor: "#ffffff",
-                color: theme.primary_color,
+                color: ensureSurfaceTextContrast(theme.primary_color, "#ffffff", 4.5),
                 border: "none",
                 "--tw-ring-color": theme.primary_color,
               } as any as React.CSSProperties
@@ -237,7 +239,7 @@ export function BeautyHero({ content, theme }: HeroProps) {
                 href={content.cta_link || "#item-list"}
                 className="group relative flex items-center justify-center gap-3 overflow-hidden rounded-full bg-white px-8 py-4 text-sm font-semibold tracking-wide transition-all hover:scale-105 active:scale-95"
                 style={{
-                  color: theme.primary_color,
+                  color: ensureSurfaceTextContrast(theme.primary_color, "#ffffff", 4.5),
                   boxShadow: `0 10px 30px -5px ${theme.primary_color}66`,
                 }}
               >
@@ -776,8 +778,8 @@ export function QuickBitesHero({
           className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-black italic uppercase tracking-tighter leading-[0.9]"
           style={{
             fontFamily: FONT_MAP["montserrat"],
-            color: theme.surface_color,
-            textShadow: `4px 4px 0px ${theme.text_color}`,
+            color: getReadableTextColor(theme.primary_color),
+            textShadow: `3px 3px 0px ${theme.secondary_color || theme.text_color}`,
           }}
         >
           {content.title || "Hungry? Order Now"}
@@ -1129,7 +1131,10 @@ export function ProAthleteHero({
             href={content.cta_link || "#item-list"}
             aria-labelledby="pro-athlete-title"
             className="inline-flex items-center gap-3 px-6 py-3 font-bold rounded-md shadow-2xl focus:outline-none focus:ring-2 focus:ring-offset-2"
-            style={{ backgroundColor: theme.accent_color, color: "#0a0a0a" }}
+            style={{
+              backgroundColor: theme.accent_color,
+              color: getReadableTextColor(theme.accent_color),
+            }}
           >
             {content.cta_text}
           </a>
@@ -1186,7 +1191,10 @@ export function UrbanRunnerHero({
               <a
                 href={content.cta_link || "#item-list"}
                 className="inline-block px-6 py-3 rounded-full font-semibold focus:outline-none focus:ring-2"
-                style={{ backgroundColor: theme.primary_color, color: "#fff" }}
+                style={{
+                  backgroundColor: theme.primary_color,
+                  color: getReadableTextColor(theme.primary_color),
+                }}
                 aria-label={content.cta_text}
               >
                 {content.cta_text}
@@ -1261,7 +1269,10 @@ export function GymIronHero({
           <a
             href={content.cta_link || "#item-list"}
             className="px-5 py-3 font-semibold rounded-md focus:outline-none focus:ring-2"
-            style={{ backgroundColor: theme.primary_color, color: "#0f0f0f" }}
+            style={{
+              backgroundColor: theme.primary_color,
+              color: getReadableTextColor(theme.primary_color),
+            }}
             aria-label={content.cta_text}
           >
             {content.cta_text}
@@ -1626,7 +1637,7 @@ export function CoffeeRoastersHero({
               className="inline-block px-8 py-4 rounded-xl font-bold transition-all hover:scale-105 active:scale-95 shadow-lg"
               style={{
                 backgroundColor: theme.primary_color,
-                color: "#fff",
+                color: getReadableTextColor(theme.primary_color),
                 fontFamily: FONT_MAP["inter"],
               }}
             >
@@ -2123,7 +2134,9 @@ export function MakeupStudioHero({
                 background:
                   theme.primary_gradient ||
                   `linear-gradient(45deg, ${theme.primary_color}, ${theme.accent_color})`,
-                color: "#fff",
+                color: getReadableTextColor(
+                  theme.primary_gradient || theme.primary_color,
+                ),
                 fontFamily: FONT_MAP["montserrat"],
               }}
             >
@@ -2185,8 +2198,8 @@ export function OrganicRootsHero({
           {content.title || "Skin Kind, Earth Kind"}
         </h2>
         <p
-          className="text-lg md:text-2xl font-normal leading-relaxed mb-12 max-w-2xl text-[#14532d]"
-          style={{ fontFamily: FONT_MAP["dmSans"] }}
+          className="text-lg md:text-2xl font-normal leading-relaxed mb-12 max-w-2xl"
+          style={{ fontFamily: FONT_MAP["dmSans"], color: theme.text_color }}
         >
           {content.subtitle ||
             "100% organic, plastic-free skincare essentials."}
@@ -2208,7 +2221,7 @@ export function OrganicRootsHero({
             className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl font-bold transition-all shadow-md hover:shadow-lg hover:-translate-y-1"
             style={{
               backgroundColor: theme.primary_color,
-              color: "#fff",
+              color: getReadableTextColor(theme.primary_color),
               fontFamily: FONT_MAP["dmSans"],
             }}
           >
@@ -2670,15 +2683,15 @@ export function CrystalDiamondHero({
       <div className="relative z-10 w-full max-w-5xl mx-auto px-6">
         <div className="relative backdrop-blur-xl bg-white/60 rounded-[3rem] p-8 md:p-16 lg:p-20 shadow-[0_20px_70px_-10px_rgba(192,132,252,0.3)] border border-white/60">
           <div className={`flex flex-col ${textAlignClass} gap-6`}>
-            <span className="inline-block text-[10px] font-bold uppercase tracking-[0.3em] text-[#a855f7] bg-[#c084fc]/10 rounded-full px-4 py-1.5">
+            <span className="inline-block text-[10px] font-bold uppercase tracking-[0.3em] text-[#6b21a8] bg-[#c084fc]/15 rounded-full px-4 py-1.5">
               Crystal Collection
             </span>
             <h2
               className="text-5xl md:text-7xl lg:text-8xl font-bold leading-[1.05] tracking-tight"
               style={{
                 fontFamily: FONT_MAP["dmSans"],
-                color: theme.heading_color,
-                backgroundImage: "linear-gradient(135deg, #c084fc, #f472b6, #a855f7)",
+                color: ensureSurfaceTextContrast(theme.heading_color, "#ffffff", 4.5),
+                backgroundImage: "linear-gradient(135deg, #6b21a8, #9d174d, #581c87)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
                 backgroundClip: "text",
@@ -2686,7 +2699,10 @@ export function CrystalDiamondHero({
             >
               {content.title || "Shine Brighter"}
             </h2>
-            <p className="text-lg md:text-xl text-[#6b21a8] max-w-lg leading-relaxed opacity-80">
+            <p
+              className="text-lg md:text-xl max-w-lg leading-relaxed"
+              style={{ color: ensureSurfaceTextContrast(theme.text_color, "#ffffff", 4.5) }}
+            >
               {content.subtitle || "Discover a collection that sparkles with elegance."}
             </p>
             {content.cta_text && (
@@ -2695,7 +2711,7 @@ export function CrystalDiamondHero({
                   href={content.cta_link || "#item-list"}
                   className="group inline-flex items-center gap-3 px-8 py-4 rounded-full text-sm font-bold text-white shadow-lg transition-all hover:scale-105 active:scale-95 hover:shadow-xl"
                   style={{
-                    background: "linear-gradient(135deg, #c084fc, #a855f7)",
+                    background: "linear-gradient(135deg, #7e22ce, #6b21a8)",
                   }}
                 >
                   {content.cta_text}
@@ -2915,20 +2931,23 @@ export function TropicalParadiseHero({
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 md:px-12 py-20">
         <div className="flex flex-col md:flex-row items-center gap-12 md:gap-20">
           <div className={`flex-1 flex flex-col ${textAlignClass}`}>
-            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-[#059669]/10 text-[#059669] text-xs font-bold uppercase tracking-wider mb-8">
-              <span className="w-2 h-2 rounded-full bg-[#f97316] animate-pulse" />
+            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-[#047857]/10 text-[#047857] text-xs font-bold uppercase tracking-wider mb-8">
+              <span className="w-2 h-2 rounded-full bg-[#ea580c] animate-pulse" />
               Island Vibes
             </div>
             <h2
               className="text-5xl md:text-7xl lg:text-8xl font-black leading-[1.0] tracking-tight"
               style={{
                 fontFamily: FONT_MAP["montserrat"],
-                color: "#064e3b",
+                color: theme.heading_color || "#064e3b",
               }}
             >
               {content.title || "Escape to Paradise"}
             </h2>
-            <p className="text-lg md:text-xl text-[#14532d] mt-8 max-w-md leading-relaxed opacity-80">
+            <p
+              className="text-lg md:text-xl mt-8 max-w-md leading-relaxed"
+              style={{ color: theme.text_color || "#1e3a28" }}
+            >
               {content.subtitle || "Sun, sand, and vibrant finds for your tropical soul."}
             </p>
             {content.cta_text && (
@@ -2937,8 +2956,8 @@ export function TropicalParadiseHero({
                   href={content.cta_link || "#item-list"}
                   className="inline-flex items-center gap-3 px-10 py-4 rounded-full text-base font-bold text-white shadow-lg transition-all hover:scale-105 active:scale-95"
                   style={{
-                    background: "linear-gradient(135deg, #059669, #f97316)",
-                    boxShadow: "0 8px 30px rgba(5,150,105,0.3)",
+                    background: "linear-gradient(135deg, #047857, #065f46)",
+                    boxShadow: "0 8px 24px rgba(4,120,87,0.22)",
                   }}
                 >
                   {content.cta_text}

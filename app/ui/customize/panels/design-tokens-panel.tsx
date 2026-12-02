@@ -206,11 +206,17 @@ export default function DesignTokensPanel({ theme, onChange, subscriptionTier }:
         ))}
       </div>
 
-      {/* Reset all tokens */}
-      {Object.keys(tokens).length > 0 && (
+      {/* Reset all tokens (preserve vendor's custom tambari if configured) */}
+      {Object.keys(tokens).some((k) => k !== 'tambari') && (
         <button
           type="button"
-          onClick={() => onChange('design_tokens', null)}
+          onClick={() => {
+            if (tokens.tambari) {
+              onChange('design_tokens', JSON.stringify({ tambari: tokens.tambari }));
+            } else {
+              onChange('design_tokens', null);
+            }
+          }}
           className="w-full py-2 text-[10px] font-bold text-red-500 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
         >
           Reset All Tokens to Defaults

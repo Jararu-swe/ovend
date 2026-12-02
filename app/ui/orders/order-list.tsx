@@ -4,8 +4,11 @@ import { useState } from 'react';
 import { Order } from '@/app/lib/definitions';
 import { formatCurrency } from '@/app/lib/utils';
 import { updateOrderStatus } from '@/app/lib/actions';
-import { ChevronDownIcon, CheckCircleIcon, XCircleIcon, ClockIcon, PlayCircleIcon, MapPinIcon, ShareIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, CheckCircleIcon, ClockIcon, PlayCircleIcon, MapPinIcon, ShareIcon } from '@heroicons/react/24/outline';
 import dynamic from 'next/dynamic';
+import { motion } from 'framer-motion';
+import { SegmentedTabs, CollapsePanel, TELEGRAM_SPRING } from '@/app/ui/motion/primitives';
+import { TambariSeal } from '@/app/ui/patterns/registry';
 
 const OrderMap = dynamic(() => import('./order-map'), { ssr: false });
 
@@ -125,24 +128,26 @@ export default function OrderList({ orders }: { orders: Order[] }) {
     }
   };
 
+  const newCount = orders.filter((o) => o.status === 'new').length;
+  const inProgressCount = orders.filter((o) => o.status === 'in_progress').length;
+  const fulfilledCount = orders.filter((o) => o.status === 'fulfilled').length;
+  const activeTotalCount = orders.filter((o) => o.status !== 'cancelled').length;
+
   return (
     <div className="space-y-6">
-      {/* Filter pills */}
-      <div className="flex gap-2 flex-wrap">
-        {['All', 'New', 'In Progress', 'Fulfilled', 'History'].map((f) => (
-          <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-all ${
-              filter === f
-                ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-            }`}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
+      {/* Telegram-style sliding segmented filter tabs */}
+      <SegmentedTabs
+        layoutId="order-filter-pill"
+        value={filter as 'All' | 'New' | 'In Progress' | 'Fulfilled' | 'History'}
+        onChange={(next) => setFilter(next)}
+        options={[
+          { id: 'All', label: 'All', count: activeTotalCount },
+          { id: 'New', label: 'New', count: newCount },
+          { id: 'In Progress', label: 'In Progress', count: inProgressCount },
+          { id: 'Fulfilled', label: 'Fulfilled', count: fulfilledCount },
+          { id: 'History', label: 'History' },
+        ]}
+      />
 
       {/* Order ID search for History tab */}
       {filter === 'History' && (
@@ -152,37 +157,36 @@ export default function OrderList({ orders }: { orders: Order[] }) {
             placeholder="Search by Order ID or customer name..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 pl-10 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-400/20 transition"
+            className="w-full rounded-xl border border-[#E6E0D4] bg-white px-4 py-2.5 pl-10 text-sm text-[#141917] outline-none placeholder:text-[#8A918D] focus:border-[#0E6B47] focus:ring-2 focus:ring-[#0E6B47]/15 transition"
           />
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A918D]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
           </svg>
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-[#E6E0D4] bg-white">
         {orders.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-            <div className="h-16 w-16 rounded-full bg-slate-50 flex flex-col items-center justify-center mb-4">
-               <ClockIcon className="h-8 w-8 text-slate-300" />
+            <div className="h-16 w-16 rounded-2xl bg-[#FAF8F4] border border-[#E6E0D4] flex items-center justify-center mb-4 text-[#0E6B47]/50">
+              <TambariSeal className="h-9 w-9" />
             </div>
-            <h3 className="text-lg font-bold text-slate-800">No Orders Yet</h3>
-            <p className="mt-2 text-sm text-slate-500 max-w-sm">
+            <h3 className="text-lg font-bold text-[#141917]">No Orders Yet</h3>
+            <p className="mt-2 text-sm text-[#5C6460] max-w-sm">
               Your orders will appear here once customers start checking out from your public storefront.
             </p>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <ClockIcon className="h-12 w-12 text-slate-200" />
-            <p className="mt-4 text-slate-500">No {filter.toLowerCase()} orders found.</p>
+            <ClockIcon className="h-11 w-11 text-[#8A918D]/50" />
+            <p className="mt-3 text-sm text-[#5C6460]">No {filter.toLowerCase()} orders found.</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#E6E0D4]/70">
             {filteredOrders.map((order) => {
               let parsedItems: any[] = [];
               try {
                 parsedItems = typeof order.items === 'string' ? JSON.parse(order.items) : order.items;
-                // Ensure parsedItems is an array
                 if (!Array.isArray(parsedItems)) {
                   parsedItems = [];
                 }
@@ -190,36 +194,43 @@ export default function OrderList({ orders }: { orders: Order[] }) {
                 console.error('Error parsing order items:', error);
                 parsedItems = [];
               }
-              
+
+              const isExpanded = expandedOrder === order.id;
+
               return (
               <div key={order.id} className="group">
-                <div 
-                  onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
-                  className="flex items-center justify-between px-6 py-5 cursor-pointer hover:bg-slate-50/50 transition-colors"
+                <div
+                  onClick={() => setExpandedOrder(isExpanded ? null : order.id)}
+                  className="flex items-center justify-between px-6 py-4.5 py-5 cursor-pointer hover:bg-[#FAF8F4]/70 transition-colors"
                 >
                   <div className="flex items-center gap-4">
-                    <div className={`h-2.5 w-2.5 rounded-full ${order.status === 'new' ? 'bg-sky-500 animate-pulse' : 'bg-slate-200'}`} />
+                    <div className={`h-2.5 w-2.5 rounded-full ${order.status === 'new' ? 'bg-[#0E6B47]' : 'bg-[#E6E0D4]'}`} />
                     <div>
-                      <h4 className="font-bold text-slate-900">{order.customer_name}</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <h4 className="font-semibold text-[#141917]">{order.customer_name}</h4>
+                      <p className="text-xs text-[#5C6460] mt-0.5 tabular-nums">
                         {parsedItems.length} {parsedItems.length === 1 ? 'item' : 'items'} • {new Date(order.created_at).toLocaleDateString()} at {new Date(order.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
                       </p>
                     </div>
                   </div>
-                  
-                  <div className="flex items-center gap-6">
+
+                  <div className="flex items-center gap-5">
                     <div className="text-right hidden sm:block">
-                      <p className="font-bold text-slate-900">{formatCurrency(order.total_amount)}</p>
+                      <p className="font-bold text-[#141917] tabular-nums">{formatCurrency(order.total_amount)}</p>
                       <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${statusStyles[order.status]}`}>
                         {statusLabels[order.status]}
                       </span>
                     </div>
-                    <ChevronDownIcon className={`h-5 w-5 text-slate-400 transition-transform duration-300 ${expandedOrder === order.id ? 'rotate-180' : ''}`} />
+                    <motion.div
+                      animate={{ rotate: isExpanded ? 180 : 0 }}
+                      transition={TELEGRAM_SPRING}
+                    >
+                      <ChevronDownIcon className="h-5 w-5 text-[#8A918D]" />
+                    </motion.div>
                   </div>
                 </div>
 
-                {expandedOrder === order.id && (
-                  <div className="bg-slate-50/50 px-6 py-6 border-t border-slate-100 animate-in slide-in-from-top-2 duration-300">
+                <CollapsePanel isOpen={isExpanded}>
+                  <div className="bg-[#FAF8F4]/80 px-6 py-6 border-t border-[#E6E0D4]/80">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div>
                         <h5 className="text-[10px] uppercase tracking-widest font-bold text-slate-400 mb-4">Order Items</h5>
@@ -402,7 +413,7 @@ export default function OrderList({ orders }: { orders: Order[] }) {
                       </div>
                     </div>
                   </div>
-                )}
+                </CollapsePanel>
               </div>
             )})}
           </div>

@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import { motion } from 'framer-motion';
 import { lusitana } from '@/app/ui/fonts';
 import { FadeInUp, StaggerContainer, StaggerItem } from '@/app/ui/scroll-animations';
+import { CollapsePanel, TELEGRAM_SPRING } from '@/app/ui/motion/primitives';
 
 const faqs = [
   {
@@ -28,7 +30,7 @@ const faqs = [
   },
   {
     question: "How do I track my orders?",
-    answer: "You can track all your orders in real time from your Vendle dashboard. Each order is updated with its current status—pending, confirmed, shipped, or delivered—so you always know where things stand. You'll also receive instant notifications for new orders and status changes."
+    answer: "You can track all your orders in real time from your Vendle dashboard. Each order is updated with its current status—new, in progress, or fulfilled—so you always know where things stand."
   }
 ];
 
@@ -40,25 +42,29 @@ export default function FAQ() {
   };
 
   return (
-    <section className="bg-[#FDFBF7] py-24 px-6 md:px-12 border-t border-slate-200/60">
+    <section className="bg-[#FAF8F4] py-24 px-6 md:px-12 border-t border-[#E6E0D4]">
       <div className="mx-auto max-w-3xl">
         <FadeInUp>
-          <div className="text-center mb-16">
-            <h2 className={`${lusitana.className} text-3xl md:text-5xl font-bold text-slate-900 mb-4`}>
+          <div className="text-center mb-14">
+            <h2 className={`${lusitana.className} text-3xl md:text-5xl font-bold text-[#141917] mb-3`}>
               Frequently Asked Questions
             </h2>
-            <p className="text-slate-600">Everything you need to know about setting up and running your Vendle store.</p>
+            <p className="text-[#5C6460]">
+              Everything you need to know about setting up and running your Vendle store.
+            </p>
           </div>
         </FadeInUp>
 
-        <StaggerContainer className="space-y-4">
+        <StaggerContainer className="space-y-3">
           {faqs.map((faq, index) => {
             const isOpen = openIndex === index;
             return (
               <StaggerItem key={index}>
-                <div 
-                  className={`rounded-2xl border transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg ${
-                    isOpen ? 'border-emerald-500 bg-white shadow-md' : 'border-slate-200 bg-white/50 hover:border-slate-300 hover:bg-white'
+                <div
+                  className={`rounded-2xl border transition-colors duration-150 ${
+                    isOpen
+                      ? 'border-[#0E6B47]/40 bg-white'
+                      : 'border-[#E6E0D4] bg-white/80 hover:border-[#141917]/20 hover:bg-white'
                   }`}
                 >
                   <button
@@ -66,26 +72,25 @@ export default function FAQ() {
                     className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
                     aria-expanded={isOpen}
                   >
-                    <span className={`font-semibold transition-colors duration-300 ${isOpen ? 'text-emerald-700' : 'text-slate-800'}`}>
+                    <span className={`font-semibold transition-colors ${isOpen ? 'text-[#0E6B47]' : 'text-[#141917]'}`}>
                       {faq.question}
                     </span>
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
-                      <ChevronDownIcon 
-                        className={`h-4 w-4 transition-transform duration-300 ${isOpen ? '-rotate-180' : ''}`} 
-                      />
-                    </span>
+                    <motion.span
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={TELEGRAM_SPRING}
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        isOpen ? 'bg-[#E7F3ED] text-[#0E6B47]' : 'bg-[#F3EFE6] text-[#5C6460]'
+                      }`}
+                    >
+                      <ChevronDownIcon className="h-4 w-4" />
+                    </motion.span>
                   </button>
-                  <div 
-                    className={`grid transition-all duration-300 ease-in-out ${
-                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      <p className="px-6 pb-6 pt-2 text-slate-600 leading-relaxed">
-                        {faq.answer}
-                      </p>
-                    </div>
-                  </div>
+
+                  <CollapsePanel isOpen={isOpen}>
+                    <p className="px-6 pb-6 pt-0 text-sm md:text-base text-[#5C6460] leading-relaxed">
+                      {faq.answer}
+                    </p>
+                  </CollapsePanel>
                 </div>
               </StaggerItem>
             );

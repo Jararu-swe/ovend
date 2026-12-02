@@ -1,4 +1,9 @@
 import { Revenue } from './definitions';
+import {
+  getReadableTextColor,
+  ensureSurfaceTextContrast,
+  getAdaptiveGlassSurface,
+} from './color-contrast';
 
 export const formatCurrency = (amount: number) => {
   // Ensure we're working with a clean integer before dividing
@@ -89,17 +94,44 @@ export function getBorderRadiusClass(radius: 'sharp' | 'rounded' | 'pill'): stri
  */
 export function getButtonStyles(theme: any) {
   const radiusClass = getBorderRadiusClass(theme.button_radius);
-  
+  const surfaceBg = theme.surface_color || theme.background_color || '#ffffff';
+
   const style = (() => {
     switch (theme.button_style) {
-      case 'outline': return { border: `2px solid ${theme.primary_color}`, color: theme.primary_color, backgroundColor: 'transparent' };
-      case 'soft': return { backgroundColor: `${theme.primary_color}18`, color: theme.primary_color, border: 'none' };
-      case 'glass': return { backgroundColor: `${theme.surface_color || '#fff'}cc`, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', border: `1px solid ${theme.border_color || '#e2e8f0'}`, color: theme.primary_color };
-      default: return { 
-        background: theme.primary_gradient || theme.primary_color, 
-        color: '#ffffff', 
-        border: 'none' 
-      };
+      case 'outline': {
+        const readableInk = ensureSurfaceTextContrast(theme.primary_color, surfaceBg, 4.5);
+        return {
+          border: `2px solid ${readableInk}`,
+          color: readableInk,
+          backgroundColor: 'transparent',
+        };
+      }
+      case 'soft': {
+        const readableInk = ensureSurfaceTextContrast(theme.primary_color, surfaceBg, 4.5);
+        return {
+          backgroundColor: `${readableInk}18`,
+          color: readableInk,
+          border: 'none',
+        };
+      }
+      case 'glass': {
+        const readableInk = ensureSurfaceTextContrast(theme.primary_color, surfaceBg, 4.5);
+        return {
+          backgroundColor: getAdaptiveGlassSurface(theme.surface_color, 0.72),
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          border: `1px solid ${theme.border_color || '#e2e8f0'}`,
+          color: readableInk,
+        };
+      }
+      default: {
+        const solidBg = theme.primary_gradient || theme.primary_color || '#0e6b47';
+        return {
+          background: solidBg,
+          color: getReadableTextColor(solidBg),
+          border: 'none',
+        };
+      }
     }
   })();
 

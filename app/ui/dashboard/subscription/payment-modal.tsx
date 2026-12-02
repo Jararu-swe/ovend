@@ -6,6 +6,7 @@ import { SubscriptionTier } from '@/app/lib/definitions';
 import { upgradeSubscription, verifyPayment } from '@/app/lib/subscription-actions';
 import { formatPrice, getTierDisplayName } from '@/app/lib/subscription-utils';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { SpringSheet } from '@/app/ui/motion/primitives';
 
 interface PaymentModalProps {
   tier: SubscriptionTier;
@@ -198,26 +199,24 @@ export default function PaymentModal({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="payment-modal-title"
+    <SpringSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidthClass="max-w-md"
+      labelledBy="payment-modal-title"
+      closeOnBackdrop={!isProcessing}
     >
       <div
         ref={modalRef}
-        className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6"
+        className="bg-white rounded-t-3xl sm:rounded-2xl border border-[#E6E0D4] shadow-2xl w-full p-6 sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2
             id="payment-modal-title"
-            className="text-2xl font-bold text-slate-900"
+            className="text-xl font-bold text-[#141917]"
           >
             Complete Payment
           </h2>
@@ -226,32 +225,32 @@ export default function PaymentModal({
             type="button"
             onClick={onClose}
             disabled={isProcessing}
-            className="text-slate-400 hover:text-slate-600 transition-colors disabled:opacity-50"
+            className="rounded-lg p-1 text-[#8A918D] hover:bg-[#FAF8F4] hover:text-[#141917] transition-colors disabled:opacity-50"
             aria-label="Close payment modal"
           >
-            <XMarkIcon className="h-6 w-6" />
+            <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
 
         {/* Content */}
         <div className="mb-6">
-          <div className="bg-slate-50 rounded-lg p-4 mb-4">
+          <div className="bg-[#FAF8F4] border border-[#E6E0D4] rounded-xl p-4 mb-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-slate-600">Subscription Plan</span>
-              <span className="text-lg font-bold text-slate-900">
+              <span className="text-sm text-[#5C6460]">Subscription Plan</span>
+              <span className="text-base font-bold text-[#141917]">
                 {getTierDisplayName(tier)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-600">Amount</span>
-              <span className="text-2xl font-bold text-emerald-600">
+              <span className="text-sm text-[#5C6460]">Amount</span>
+              <span className="text-2xl font-bold text-[#0E6B47] tabular-nums">
                 {formatPrice(amount)}
-                <span className="text-sm text-slate-600 font-normal">/month</span>
+                <span className="text-sm text-[#5C6460] font-normal">/month</span>
               </span>
             </div>
           </div>
 
-          <div className="text-xs text-slate-600 space-y-1">
+          <div className="text-xs text-[#5C6460] space-y-1">
             <p>• Payment is processed securely by Paystack</p>
             <p>• Your subscription starts immediately after payment</p>
             <p>• Subscription renews automatically each month</p>
@@ -271,12 +270,12 @@ export default function PaymentModal({
         {/* Paystack Loading Indicator */}
         {!paystackReady && (
           <div
-            className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg"
+            className="mb-4 p-3 bg-[#EBF0F7] border border-[#183153]/15 rounded-lg"
             role="status"
           >
             <div className="flex items-center gap-2">
               <svg
-                className="animate-spin h-4 w-4 text-blue-600"
+                className="animate-spin h-4 w-4 text-[#183153]"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
                 viewBox="0 0 24 24"
@@ -296,7 +295,7 @@ export default function PaymentModal({
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 />
               </svg>
-              <p className="text-sm text-blue-800">Loading payment system...</p>
+              <p className="text-sm text-[#183153]">Loading payment system...</p>
             </div>
           </div>
         )}
@@ -308,14 +307,14 @@ export default function PaymentModal({
               type="button"
               onClick={onClose}
               disabled={isProcessing}
-              className="flex-1 px-4 py-3 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-3 text-[#141917] bg-[#F3EFE6] hover:bg-[#EAE3D5] rounded-xl font-medium transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isProcessing || !paystackReady}
-              className="flex-1 px-4 py-3 text-white bg-emerald-500 hover:bg-emerald-400 rounded-xl font-medium shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-3 text-white bg-[#0E6B47] hover:bg-[#094D33] rounded-xl font-semibold transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isProcessing ? (
                 <>
@@ -349,6 +348,6 @@ export default function PaymentModal({
           </div>
         </form>
       </div>
-    </div>
+    </SpringSheet>
   );
 }

@@ -5,7 +5,8 @@ import { MagnifyingGlassIcon, ArrowRightIcon, ShoppingBagIcon } from '@heroicons
 import ExploreSearch from '@/app/ui/explore-search';
 import { lusitana } from '@/app/ui/fonts';
 import { FadeInUp, StaggerContainer, StaggerItem } from '@/app/ui/scroll-animations';
-import { MudclothPattern, ArewaSymbol } from '@/app/ui/landing-patterns';
+import { TambariBackdrop } from '@/app/ui/patterns/tambari-backdrop';
+import { ArewaKnot } from '@/app/ui/patterns/registry';
 import VendleLogo from '@/app/ui/vendle-logo';
 import { StoreAvailabilityPill } from '@/app/ui/store/store-availability-badge';
 import ExploreLocation from '@/app/ui/explore-location';
@@ -56,75 +57,67 @@ export default async function ExplorePage({
   ];
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-slate-600 relative overflow-hidden">
-      
-      {/* Cultural Watermark Background */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none z-0 fixed text-slate-900">
-        <MudclothPattern />
-      </div>
-
-      <div className="absolute -top-[500px] -right-[500px] opacity-[0.02] pointer-events-none z-0 text-slate-900">
-        <ArewaSymbol className="w-[1000px] h-[1000px] animate-spin-slow" />
-      </div>
+    <div className="min-h-screen bg-[#FAF8F4] text-[#5C6460] relative overflow-hidden">
+      {/* Disciplined Tambari & Arewa Surface Layer */}
+      <TambariBackdrop variant="hero" animateSeal />
 
       {/* Header */}
-      <header className="border-b border-slate-200/80 bg-[#FDFBF7]/80 backdrop-blur-xl sticky top-0 z-50 transition-all">
+      <header className="border-b border-[#E6E0D4] bg-[#FAF8F4]/90 backdrop-blur-xl sticky top-0 z-50 transition-all">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-4 md:px-12">
           <Link href="/" className="flex items-center gap-2 relative z-10">
             <VendleLogo />
           </Link>
           <div className="flex items-center gap-4 text-sm relative z-10">
-            <Link href="/login" className="rounded-full px-5 py-2 text-slate-500 hover:text-slate-900 transition-colors font-bold uppercase tracking-wider text-xs">
+            <Link href="/login" className="rounded-full px-4 py-2 text-[#5C6460] hover:text-[#141917] transition-colors font-semibold text-xs uppercase tracking-wider">
               Sign in
             </Link>
             <Link
               href="/signup"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full bg-emerald-50 px-5 py-2 text-xs font-bold uppercase tracking-wider text-emerald-600 ring-1 ring-emerald-200 shadow-sm transition-all hover:bg-emerald-500 hover:text-white hover:shadow-md"
+              className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#141917] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#FAF8F4] transition-colors hover:bg-[#0E6B47] active:scale-[0.98]"
             >
               Get started
-              <ArrowRightIcon className="h-3.5 w-3.5 stroke-[3]" />
+              <ArrowRightIcon className="h-3.5 w-3.5 stroke-[2.5]" />
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-20 md:py-32 relative z-10">
+      <main className="mx-auto max-w-7xl px-6 py-16 md:py-24 relative z-10">
         {/* Hero */}
-        <div className="text-center mb-16 md:mb-24">
+        <div className="text-center mb-14 md:mb-20">
           <FadeInUp>
-            <div className="inline-flex items-center gap-3 mb-8">
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]"></span>
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-emerald-600">
+            <div className="inline-flex items-center gap-2.5 mb-6 text-[#0E6B47]">
+              <ArewaKnot className="h-4 w-4" accentClassName="opacity-30" />
+              <p className="text-xs font-bold uppercase tracking-[0.2em]">
                 The Marketplace
               </p>
             </div>
           </FadeInUp>
-          
-          <FadeInUp delay={0.1}>
-            <h1 className={`${lusitana.className} text-5xl md:text-7xl lg:text-8xl font-bold text-slate-900 tracking-tight mb-8 leading-[1.05]`}>
+
+          <FadeInUp delay={0.08}>
+            <h1 className={`${lusitana.className} text-5xl md:text-7xl font-bold text-[#141917] tracking-tight mb-6 leading-[1.06]`}>
               Explore our <br className="hidden md:block" />
-              <span className="text-emerald-600 italic font-medium">diverse sellers</span>.
+              <span className="text-[#0E6B47] italic font-medium">diverse sellers</span>.
             </h1>
           </FadeInUp>
-          
-          <FadeInUp delay={0.2}>
-            <p className="mt-3 text-lg md:text-xl text-slate-600 max-w-2xl mx-auto font-light leading-relaxed">
-              Discover amazing brands, boutiques, and artisans powering their business with Vendle's premium digital infrastructure.
+
+          <FadeInUp delay={0.14}>
+            <p className="mt-2 text-base md:text-xl text-[#5C6460] max-w-2xl mx-auto leading-relaxed">
+              Discover independent Nigerian brands, boutiques, and artisans building directly on Vendle.
             </p>
           </FadeInUp>
         </div>
 
         {/* Search */}
-        <FadeInUp delay={0.3}>
+        <FadeInUp delay={0.18}>
           <ExploreSearch defaultValue={search} currentCategory={category} currentLocation={location} />
         </FadeInUp>
 
         {/* Categories */}
-        <FadeInUp delay={0.35}>
-          <div className="mt-12 flex flex-wrap justify-center gap-3">
+        <FadeInUp delay={0.22}>
+          <div className="mt-10 flex flex-wrap justify-center gap-2.5">
             {CATEGORIES.map((cat) => {
               const isActive = category === cat;
-              // Build URL for the chip
               const chipParams = new URLSearchParams();
               if (search) chipParams.set('q', search);
               if (cat !== 'All') chipParams.set('category', cat);
@@ -136,10 +129,10 @@ export default async function ExplorePage({
                   key={cat}
                   href={href}
                   scroll={false}
-                  className={`px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest transition-all ${
+                  className={`px-5 py-2 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors active:scale-[0.97] ${
                     isActive
-                      ? 'bg-emerald-500 text-white shadow-[0_10px_20px_rgba(16,185,129,0.2)] scale-105'
-                      : 'bg-white border border-slate-200 text-slate-500 hover:border-emerald-500/50 hover:text-emerald-600'
+                      ? 'bg-[#0E6B47] text-white'
+                      : 'bg-white border border-[#E6E0D4] text-[#5C6460] hover:border-[#0E6B47]/50 hover:text-[#141917]'
                   }`}
                 >
                   {cat}
@@ -150,17 +143,17 @@ export default async function ExplorePage({
         </FadeInUp>
 
         {/* Results count */}
-        <FadeInUp delay={0.4}>
-          <div className="mt-16 mb-8 flex flex-col md:flex-row items-center justify-between border-b border-slate-200 pb-6 gap-6">
-            <p className="text-sm text-slate-500 font-bold uppercase tracking-widest">
-              <span className="text-slate-900">{stores.length}</span> {stores.length === 1 ? 'store' : 'stores'} found
-              {search && <span> for <span className="text-emerald-600 italic">"{search}"</span></span>}
-              {category !== 'All' && <span> in <span className="text-emerald-600 italic">{category}</span></span>}
-              {location !== 'All' && <span> in <span className="text-emerald-600 italic">{location}</span></span>}
+        <FadeInUp delay={0.25}>
+          <div className="mt-14 mb-8 flex flex-col md:flex-row items-center justify-between border-b border-[#E6E0D4] pb-6 gap-6">
+            <p className="text-sm text-[#5C6460] font-semibold uppercase tracking-widest">
+              <span className="text-[#141917] tabular-nums">{stores.length}</span> {stores.length === 1 ? 'store' : 'stores'} found
+              {search && <span> for <span className="text-[#0E6B47] italic">&ldquo;{search}&rdquo;</span></span>}
+              {category !== 'All' && <span> in <span className="text-[#0E6B47] italic">{category}</span></span>}
+              {location !== 'All' && <span> in <span className="text-[#0E6B47] italic">{location}</span></span>}
             </p>
             <div className="flex items-center gap-3">
-              <ExploreLocation 
-                currentLocation={location} 
+              <ExploreLocation
+                currentLocation={location}
                 availableLocations={availableLocations}
                 currentSearch={search}
                 currentCategory={category}

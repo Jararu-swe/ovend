@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { XMarkIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { SpringSheet } from '@/app/ui/motion/primitives';
 
 declare global {
   interface Window {
@@ -133,106 +134,86 @@ export default function SubscriptionExpiryModal({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <>
-      {/* Backdrop */}
+    <SpringSheet isOpen={isOpen} onClose={handleDismiss} maxWidthClass="max-w-md" closeOnBackdrop={!isPaying}>
       <div
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 transition-opacity"
-        onClick={handleDismiss}
-      />
-
-      {/* Modal */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div
-          className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl transform transition-all"
-          onClick={(e) => e.stopPropagation()}
+        className="relative w-full bg-white rounded-t-3xl sm:rounded-2xl border border-[#E6E0D4] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={handleDismiss}
+          className="absolute top-4 right-4 rounded-lg p-1 text-[#8A918D] hover:bg-[#FAF8F4] hover:text-[#141917] transition-colors"
+          aria-label="Close"
         >
-          {/* Close button */}
-          <button
-            onClick={handleDismiss}
-            className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
-            aria-label="Close"
-          >
-            <XMarkIcon className="h-6 w-6" />
-          </button>
+          <XMarkIcon className="h-5 w-5" />
+        </button>
 
-          {/* Content */}
-          <div className="p-6 md:p-8">
-            {/* Icon */}
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center">
-                <ExclamationTriangleIcon className="h-8 w-8 text-red-600" />
-              </div>
+        <div className="p-6 md:p-8">
+          <div className="flex justify-center mb-4">
+            <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center">
+              <ExclamationTriangleIcon className="h-7 w-7 text-red-600" />
             </div>
-
-            {/* Title */}
-            <h2 className="text-2xl font-bold text-slate-900 text-center mb-2">
-              Subscription Expired
-            </h2>
-
-            {/* Message */}
-            <p className="text-slate-600 text-center mb-6">
-              Your subscription has expired. To continue using all features and keep your store active, please renew your subscription.
-            </p>
-
-            {/* Features lost */}
-            <div className="bg-slate-50 rounded-xl p-4 mb-6">
-              <p className="text-sm font-semibold text-slate-700 mb-2">
-                Without an active subscription:
-              </p>
-              <ul className="space-y-1.5 text-sm text-slate-600">
-                <li className="flex items-start gap-2">
-                  <span className="text-red-500 mt-0.5">✕</span>
-                  <span>Your store is no longer visible to customers</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-red-500 mt-0.5">✕</span>
-                  <span>You cannot receive new orders</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-red-500 mt-0.5">✕</span>
-                  <span>Limited access to dashboard features</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Error message */}
-            {error && (
-              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-                {error}
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="flex flex-col gap-3">
-              <button
-                onClick={handlePayNow}
-                disabled={isPaying}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-emerald-400 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {isPaying ? 'Processing...' : `Pay ₦${MONTHLY_AMOUNT_NAIRA.toLocaleString()} Now`}
-              </button>
-              <button
-                onClick={handleDismiss}
-                disabled={isPaying}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-6 py-3 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-200 active:scale-95 disabled:opacity-60"
-              >
-                Remind Me Later
-              </button>
-            </div>
-
-            {/* Help text */}
-            <p className="text-xs text-slate-500 text-center mt-4">
-              Need help? Contact support at{' '}
-              <a href="mailto:support@vendle.ng" className="text-emerald-600 hover:underline">
-                support@vendle.ng
-              </a>
-            </p>
           </div>
+
+          <h2 className="text-xl font-bold text-[#141917] text-center mb-2">
+            Subscription Expired
+          </h2>
+
+          <p className="text-sm text-[#5C6460] text-center mb-6">
+            Your subscription has expired. Renew to restore storefront visibility and order intake.
+          </p>
+
+          <div className="bg-[#FAF8F4] border border-[#E6E0D4] rounded-xl p-4 mb-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#141917] mb-2">
+              Without an active subscription
+            </p>
+            <ul className="space-y-1.5 text-sm text-[#5C6460]">
+              <li className="flex items-start gap-2">
+                <span className="text-red-500 mt-0.5">✕</span>
+                <span>Your store is no longer visible to customers</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-red-500 mt-0.5">✕</span>
+                <span>You cannot receive new orders</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-red-500 mt-0.5">✕</span>
+                <span>Limited access to dashboard features</span>
+              </li>
+            </ul>
+          </div>
+
+          {error && (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {error}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2.5">
+            <button
+              onClick={handlePayNow}
+              disabled={isPaying}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0E6B47] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#094D33] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isPaying ? 'Processing...' : `Pay ₦${MONTHLY_AMOUNT_NAIRA.toLocaleString()} Now`}
+            </button>
+            <button
+              onClick={handleDismiss}
+              disabled={isPaying}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#F3EFE6] px-6 py-3 text-sm font-medium text-[#141917] transition-colors hover:bg-[#EAE3D5] active:scale-[0.98] disabled:opacity-60"
+            >
+              Remind Me Later
+            </button>
+          </div>
+
+          <p className="text-xs text-[#5C6460] text-center mt-4">
+            Need help? Contact support at{' '}
+            <a href="mailto:support@vendle.ng" className="text-[#0E6B47] font-medium hover:underline">
+              support@vendle.ng
+            </a>
+          </p>
         </div>
       </div>
-    </>
+    </SpringSheet>
   );
 }

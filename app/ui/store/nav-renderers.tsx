@@ -5,6 +5,7 @@ import { StoreTheme, User } from "@/app/lib/definitions";
 import { FONT_MAP } from "@/app/lib/template-presets";
 import StoreIcon from "./storefront-icons";
 import { CldImage } from "next-cloudinary";
+import { getReadableTextColor } from "@/app/lib/color-contrast";
 
 interface NavProps {
   vendor: User;
@@ -93,7 +94,7 @@ function LogoBlock({
       style={{
         ...logoFrameStyle,
         backgroundColor: hasLogoFrame ? theme.primary_color : "transparent",
-        color: "#ffffff",
+        color: hasLogoFrame ? getReadableTextColor(theme.primary_color) : "#ffffff",
         minWidth: logoFrame === "minimal" ? "2rem" : "2.5rem",
         minHeight: logoFrame === "minimal" ? "2rem" : "2.5rem",
       }}
@@ -321,7 +322,7 @@ export function TechStoreNav({
                 onClick={() => setIsCartOpen(true)}
                 className="relative flex items-center justify-center h-10 w-10 rounded-lg group overflow-hidden"
                 style={{
-                  color: "#ffffff",
+                  color: getReadableTextColor(theme.primary_color),
                   background: `linear-gradient(135deg, ${theme.primary_color}, ${theme.secondary_color})`,
                   boxShadow:
                     cartCount > 0
@@ -340,7 +341,7 @@ export function TechStoreNav({
                     className="absolute -top-1 -right-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-[10px] font-black z-20 shadow-lg"
                     style={{
                       backgroundColor: theme.accent_color,
-                      color: "#0a0f1c",
+                      color: getReadableTextColor(theme.accent_color),
                     }}
                   >
                     {cartCount}
@@ -365,7 +366,7 @@ export function TechStoreNav({
                   onClick={() => setIsCartOpen(true)}
                   className="relative flex items-center gap-2 h-9 px-4 rounded-lg text-xs font-bold uppercase tracking-wider"
                   style={{
-                    color: "#ffffff",
+                    color: getReadableTextColor(theme.primary_color),
                     background: `linear-gradient(135deg, ${theme.primary_color}, ${theme.secondary_color})`,
                     boxShadow:
                       cartCount > 0
@@ -492,7 +493,10 @@ export function StandardNav({
               onClick={() => setIsCartOpen(true)}
               aria-label="Open cart"
               className="relative flex h-10 px-4 items-center gap-2 rounded-full font-bold text-sm tracking-wide transition transform hover:scale-105 active:scale-95 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2"
-              style={{ backgroundColor: theme.primary_color, color: "#fff" }}
+              style={{
+                backgroundColor: theme.primary_color,
+                color: getReadableTextColor(theme.primary_color),
+              }}
             >
               <StoreIcon name="cart" theme={theme} className="w-5 h-5" />
               <span>Cart</span>
@@ -902,7 +906,10 @@ export function FreshMarketNav({
             <button
               onClick={() => setIsCartOpen(true)}
               className="relative flex h-12 px-6 items-center gap-2 rounded-full font-bold transition transform hover:translate-y--1 shadow-md hover:shadow-lg"
-              style={{ backgroundColor: theme.primary_color, color: "#fff" }}
+              style={{
+                backgroundColor: theme.primary_color,
+                color: getReadableTextColor(theme.primary_color),
+              }}
             >
               <StoreIcon name="cart" theme={theme} className="w-5 h-5" />
               <span className="hidden sm:inline">Basket</span>
@@ -1578,14 +1585,20 @@ export function CoffeeRoastersNav({
             <button
               onClick={() => setIsCartOpen(true)}
               className="relative flex h-10 px-5 items-center gap-2 rounded-full font-bold transition transform active:scale-95"
-              style={{ backgroundColor: theme.primary_color, color: "#fff" }}
+              style={{
+                backgroundColor: theme.primary_color,
+                color: getReadableTextColor(theme.primary_color),
+              }}
             >
               <StoreIcon name="cart" theme={theme} className="w-4 h-4" />
               <span className="text-sm font-medium">Cart</span>
               {cartCount > 0 && (
                 <span
                   className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full text-[10px] font-black shadow-sm"
-                  style={{ backgroundColor: theme.accent_color, color: "#fff" }}
+                  style={{
+                    backgroundColor: theme.accent_color,
+                    color: getReadableTextColor(theme.accent_color),
+                  }}
                 >
                   {cartCount}
                 </span>
@@ -1995,7 +2008,10 @@ export function SereneSpaNav({
               <span>Bag</span>
               <span
                 className="w-5 h-5 flex items-center justify-center rounded-full text-[10px]"
-                style={{ backgroundColor: theme.primary_color, color: "#fff" }}
+                style={{
+                  backgroundColor: theme.primary_color,
+                  color: getReadableTextColor(theme.primary_color),
+                }}
               >
                 {cartCount}
               </span>

@@ -1,4 +1,5 @@
-'use client'
+'use client';
+
 import {
   HomeIcon,
   Cog6ToothIcon,
@@ -6,7 +7,6 @@ import {
   ClipboardDocumentListIcon,
   TicketIcon,
   UsersIcon,
-  PaintBrushIcon,
   CreditCardIcon,
   BuildingStorefrontIcon,
   ShieldCheckIcon,
@@ -14,14 +14,15 @@ import {
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
 import clsx from 'clsx';
 import type { TeamMemberPermissions } from '@/app/lib/definitions';
+import { CountBadge, TELEGRAM_SPRING } from '@/app/ui/motion/primitives';
 
 const links: {
   name: string;
   href: string;
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-  /** Permission required for team members to see this link. Omit for always-visible. */
   teamPermission?: keyof TeamMemberPermissions;
   adminOnly?: boolean;
 }[] = [
@@ -48,7 +49,6 @@ export default function NavLinks({
 }) {
   const pathname = usePathname();
 
-  // Filter links based on team member permissions and admin status
   const visibleLinks = links.filter((link) => {
     if (link.adminOnly && !isAdmin) return false;
     if (!teamPermissions) return true;
@@ -60,40 +60,56 @@ export default function NavLinks({
     <>
       {visibleLinks.map((link) => {
         const LinkIcon = link.icon;
-        const isActive = pathname === link.href || (link.href !== '/dashboard' && pathname.startsWith(link.href));
+        const isActive =
+          pathname === link.href ||
+          (link.href !== '/dashboard' && pathname.startsWith(link.href));
         const isOrders = link.name === 'Orders';
         const showBadge = isOrders && newOrdersCount > 0;
-        
+
         return (
-          <Link
-            key={link.name}
-            href={link.href}
-            className={clsx(
-              'group flex h-10 grow items-center justify-center gap-3 rounded-xl px-3 text-sm font-medium transition-all md:flex-none md:justify-start relative',
-              {
-                'bg-emerald-50 text-emerald-700 shadow-sm': isActive,
-                'text-slate-500 hover:bg-slate-50 hover:text-slate-700': !isActive,
-              },
-            )}
-          >
-            <LinkIcon className={clsx('w-[18px] shrink-0 transition-colors', {
-              'text-emerald-600': isActive,
-              'text-slate-400 group-hover:text-slate-600': !isActive,
-            })} />
-            <p className="hidden md:block">{link.name}</p>
-            {showBadge && (
-              <span className="ml-auto hidden md:flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
-                {newOrdersCount > 99 ? '99+' : newOrdersCount}
-              </span>
-            )}
-            {showBadge && (
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white md:hidden">
-                {newOrdersCount > 9 ? '9+' : newOrdersCount}
-              </span>
-            )}
-            {isActive && !showBadge && (
-              <div className="ml-auto hidden h-1.5 w-1.5 rounded-full bg-emerald-500 md:block" />
-            )}
+          <Link key={link.name} href={link.href} className="block grow md:grow-0">
+            <motion.div
+              whileTap={{ scale: 0.975 }}
+              transition={{ duration: 0.1 }}
+              className={clsx(
+                'group relative flex h-10 items-center justify-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-150 md:justify-start',
+                {
+                  'text-[#0E6B47] font-semibold': isActive,
+                  'text-[#5C6460] hover:text-[#141917]': !isActive,
+                },
+              )}
+            >
+              {isActive ? (
+                <motion.span
+                  layoutId="dashboard-nav-active-pill"
+                  transition={TELEGRAM_SPRING}
+                  className="absolute inset-0 -z-10 rounded-xl bg-[#E7F3ED] ring-1 ring-[#0E6B47]/15"
+                />
+              ) : (
+                <span className="absolute inset-0 -z-10 rounded-xl bg-transparent transition-colors group-hover:bg-[#F3EFE6]/70" />
+              )}
+
+              <LinkIcon
+                className={clsx('w-[18px] shrink-0 transition-colors', {
+                  'text-[#0E6B47]': isActive,
+                  'text-[#8A918D] group-hover:text-[#141917]': !isActive,
+                })}
+              />
+              <span className="hidden md:block">{link.name}</span>
+
+              {showBadge && (
+                <CountBadge
+                  count={newOrdersCount}
+                  className="ml-auto hidden md:flex h-5 min-w-[20px] bg-[#0E6B47] px-1.5 text-[10px] font-bold text-white"
+                />
+              )}
+              {showBadge && (
+                <CountBadge
+                  count={newOrdersCount}
+                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] bg-[#0E6B47] px-1 text-[9px] font-bold text-white md:hidden"
+                />
+              )}
+            </motion.div>
           </Link>
         );
       })}

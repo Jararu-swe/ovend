@@ -17,6 +17,7 @@ import TierComparison from '@/app/ui/dashboard/subscription/tier-comparison';
 import PaymentHistorySection from '@/app/ui/dashboard/subscription/payment-history-section';
 import PaymentVerifier from '@/app/ui/dashboard/subscription/payment-verifier';
 import PaystackScript from '@/app/ui/dashboard/subscription/paystack-script';
+import { lusitana } from '@/app/ui/fonts';
 
 export const metadata: Metadata = {
   title: 'Billing',
@@ -128,11 +129,11 @@ export default async function BillingPage() {
         <div className="space-y-6">
           {/* Page Header */}
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">
+            <h1 className={`${lusitana.className} text-3xl font-bold text-[#141917] tracking-tight`}>
               Billing & Payouts
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Manage your subscription and request earnings payouts.
+            <p className="mt-1 text-sm text-[#5C6460]">
+              Manage your subscription plan, transaction fee tier, and earnings payouts.
             </p>
           </div>
 

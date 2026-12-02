@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Template, TEMPLATES, TEMPLATE_CATEGORIES, FONT_MAP } from '@/app/lib/template-presets';
+import { getReadableTextColor } from '@/app/lib/color-contrast';
 
 /** Tier priority for comparison — higher index = higher tier */
 const TIER_ORDER = ['starter', 'pro', 'business'] as const;
@@ -48,13 +49,21 @@ function ThemePreview({ template, isActive, isLocked }: { template: Template; is
       {/* Hero banner */}
       <div
         className="mx-2 mt-2 rounded-lg p-3"
-        style={{ background: `linear-gradient(135deg, ${t.primary_color}, ${t.secondary_color})` }}
+        style={{ background: t.primary_gradient || `linear-gradient(135deg, ${t.primary_color}, ${t.secondary_color})` }}
       >
-        <div className="h-1.5 w-16 rounded-full bg-white/70 mb-1" />
-        <div className="h-1 w-12 rounded-full bg-white/40 mb-2" />
         <div
-          className="h-4 w-12 bg-white"
+          className="h-1.5 w-16 rounded-full mb-1 opacity-80"
+          style={{ backgroundColor: getReadableTextColor(t.primary_gradient || t.primary_color) }}
+        />
+        <div
+          className="h-1 w-12 rounded-full mb-2 opacity-50"
+          style={{ backgroundColor: getReadableTextColor(t.primary_gradient || t.primary_color) }}
+        />
+        <div
+          className="h-4 w-12"
           style={{
+            backgroundColor: getReadableTextColor(t.primary_gradient || t.primary_color),
+            opacity: 0.9,
             borderRadius: t.button_radius === 'sharp' ? '0' : t.button_radius === 'pill' ? '999px' : '4px',
           }}
         />
@@ -90,8 +99,8 @@ function ThemePreview({ template, isActive, isLocked }: { template: Template; is
 
       {/* Active badge overlay */}
       {isActive && !isLocked && (
-        <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/10 backdrop-blur-[1px]">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg">
+        <div className="absolute inset-0 flex items-center justify-center bg-[#0E6B47]/15 backdrop-blur-[1px]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0E6B47] text-white shadow-lg">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
             </svg>

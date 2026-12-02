@@ -46,7 +46,7 @@ export default function TierCard({
           <button
             type="button"
             onClick={() => onUpgrade(plan.tier)}
-            className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-400 text-white font-medium rounded-xl shadow-sm transition-colors"
+            className="w-full py-3 px-4 bg-[#0E6B47] hover:bg-[#094D33] text-white font-semibold rounded-xl transition-colors active:scale-[0.98]"
             aria-label={`Pay now to activate ${plan.name} plan`}
           >
             {currentStatus === 'past_due' ? 'Pay Now to Restore' : 'Pay & Activate Plan'}
@@ -58,7 +58,7 @@ export default function TierCard({
         <button
           type="button"
           disabled
-          className="w-full py-3 px-4 bg-slate-100 text-slate-500 font-medium rounded-xl cursor-not-allowed"
+          className="w-full py-3 px-4 bg-[#F3EFE6] text-[#5C6460] font-medium rounded-xl cursor-not-allowed"
           aria-label="Current plan"
         >
           Current Plan
@@ -71,7 +71,7 @@ export default function TierCard({
         <button
           type="button"
           onClick={() => onUpgrade(plan.tier)}
-          className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-400 text-white font-medium rounded-xl shadow-sm transition-colors"
+          className="w-full py-3 px-4 bg-[#0E6B47] hover:bg-[#094D33] text-white font-semibold rounded-xl transition-colors active:scale-[0.98]"
           aria-label={`Upgrade to ${plan.name} tier for ${getPricingDisplay()}`}
         >
           Upgrade
@@ -86,11 +86,11 @@ export default function TierCard({
   return (
     <article
       className={`
-        relative rounded-xl p-6 flex flex-col
+        relative rounded-2xl p-6 flex flex-col
         ${
           isCurrent
-            ? 'border-2 border-emerald-500 shadow-lg'
-            : 'border border-slate-200 hover:border-emerald-300 transition-colors'
+            ? 'border-2 border-[#0E6B47] shadow-sm'
+            : 'border border-[#E6E0D4] hover:border-[#0E6B47]/50 transition-colors'
         }
         bg-white
       `}

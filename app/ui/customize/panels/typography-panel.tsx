@@ -14,10 +14,22 @@ const FONTS = [
   { value: 'poppins', label: 'Poppins', sample: 'The quick brown fox' },
   { value: 'roboto', label: 'Roboto', sample: 'The quick brown fox' },
   { value: 'playfair', label: 'Playfair Display', sample: 'The quick brown fox' },
+  { value: 'cormorant', label: 'Cormorant Garamond', sample: 'The quick brown fox' },
+  { value: 'lusitana', label: 'Lusitana', sample: 'The quick brown fox' },
+  { value: 'plusJakarta', label: 'Plus Jakarta Sans', sample: 'The quick brown fox' },
+  { value: 'syne', label: 'Syne', sample: 'The quick brown fox' },
   { value: 'montserrat', label: 'Montserrat', sample: 'The quick brown fox' },
   { value: 'outfit', label: 'Outfit', sample: 'The quick brown fox' },
   { value: 'dmSans', label: 'DM Sans', sample: 'The quick brown fox' },
   { value: 'spaceGrotesk', label: 'Space Grotesk', sample: 'The quick brown fox' },
+];
+
+const CURATED_PAIRINGS = [
+  { id: 'editorial', name: 'Editorial Craft', desc: 'Playfair + Plus Jakarta', heading: 'playfair', body: 'plusJakarta' },
+  { id: 'heritage', name: 'Heritage Serif', desc: 'Cormorant + DM Sans', heading: 'cormorant', body: 'dmSans' },
+  { id: 'grotesque', name: 'Modern Grotesque', desc: 'Syne + Inter', heading: 'syne', body: 'inter' },
+  { id: 'atelier', name: 'Warm Atelier', desc: 'Lusitana + Outfit', heading: 'lusitana', body: 'outfit' },
+  { id: 'studio', name: 'Tech Studio', desc: 'Space Grotesk + Plus Jakarta', heading: 'spaceGrotesk', body: 'plusJakarta' },
 ];
 
 function FontPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
@@ -60,6 +72,45 @@ export default function TypographyPanel({ theme, onChange }: TypographyPanelProp
 
   return (
     <div className="p-4 space-y-6">
+      {/* Curated editorial pairings */}
+      <div>
+        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">
+          Curated Font Pairings
+        </label>
+        <div className="grid grid-cols-1 gap-1.5">
+          {CURATED_PAIRINGS.map((pair) => {
+            const active =
+              theme.heading_font === pair.heading && theme.font_family === pair.body;
+            return (
+              <button
+                key={pair.id}
+                type="button"
+                onClick={() => {
+                  onChange('heading_font', pair.heading);
+                  onChange('font_family', pair.body);
+                }}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left transition-all ${
+                  active
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                    : 'border-slate-100 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <div>
+                  <span className="text-xs font-bold block">{pair.name}</span>
+                  <span className="text-[10px] text-slate-400">{pair.desc}</span>
+                </div>
+                <span
+                  className="text-sm font-semibold text-slate-600"
+                  style={{ fontFamily: FONT_MAP[pair.heading] || 'sans-serif' }}
+                >
+                  Aa
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Font size */}
       <div>
         <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">Font Size</label>

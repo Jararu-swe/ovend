@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import { LinkIcon, CheckIcon } from '@heroicons/react/24/outline';
+import { AnimatePresence, motion } from 'framer-motion';
+import { TELEGRAM_SPRING } from '@/app/ui/motion/primitives';
 
 export default function CopyLinkButton({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
   const [storeUrl, setStoreUrl] = useState(`/s/${slug}`);
 
   useEffect(() => {
-    // Set the full URL only on the client side
     setStoreUrl(`${window.location.origin}/s/${slug}`);
   }, [slug]);
 
@@ -20,25 +21,46 @@ export default function CopyLinkButton({ slug }: { slug: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <div className="hidden sm:block truncate rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-mono text-slate-500 max-w-[200px] md:max-w-xs">
+      <div className="hidden sm:block truncate rounded-xl border border-[#E6E0D4] bg-[#FAF8F4] px-3.5 py-2 text-xs font-mono text-[#5C6460] max-w-[210px] md:max-w-xs">
         {storeUrl.replace(/^https?:\/\//, '')}
       </div>
-      <button
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.965 }}
+        transition={{ duration: 0.1 }}
         onClick={copyToClipboard}
-        className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-slate-800 active:scale-95"
+        className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-colors ${
+          copied ? 'bg-[#0E6B47]' : 'bg-[#141917] hover:bg-[#0E6B47]'
+        }`}
       >
-        {copied ? (
-          <>
-            <CheckIcon className="h-4 w-4" />
-            Copied!
-          </>
-        ) : (
-          <>
-            <LinkIcon className="h-4 w-4" />
-            Copy Store Link
-          </>
-        )}
-      </button>
+        <AnimatePresence mode="wait" initial={false}>
+          {copied ? (
+            <motion.span
+              key="copied"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={TELEGRAM_SPRING}
+              className="inline-flex items-center gap-1.5"
+            >
+              <CheckIcon className="h-4 w-4" />
+              <span>Copied</span>
+            </motion.span>
+          ) : (
+            <motion.span
+              key="copy"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={TELEGRAM_SPRING}
+              className="inline-flex items-center gap-1.5"
+            >
+              <LinkIcon className="h-4 w-4" />
+              <span>Copy Store Link</span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </motion.button>
     </div>
   );
 }

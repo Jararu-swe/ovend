@@ -18,6 +18,10 @@ import {
 } from '@heroicons/react/24/outline';
 import { User } from '@/app/lib/definitions';
 import VendleLogo from '@/app/ui/vendle-logo';
+import { motion } from 'framer-motion';
+import { TELEGRAM_SPRING } from '@/app/ui/motion/primitives';
+import { ArewaKnot, TambariSeal } from '@/app/ui/patterns/registry';
+import { lusitana } from '@/app/ui/fonts';
 import { NIGERIAN_STATES, STORE_CATEGORIES } from '@/app/lib/utils';
 import { TEMPLATES } from '@/app/lib/template-presets';
 import {
@@ -286,45 +290,57 @@ export default function OnboardingWizard({ user, hasProducts, hasWhatsApp }: Onb
         </Link>
       </div>
 
-      {/* Starter Plan Welcome Banner */}
-      <div className="mb-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 p-4 text-center shadow-lg">
-        <p className="text-sm font-bold text-white">
-          🎉 Your free Starter store is ready!
-        </p>
-        <p className="mt-1 text-xs text-white/90">
-          Sell for free with no credit card required — upgrade anytime as your store grows.
-        </p>
+      {/* Starter Plan Welcome Banner — Adire Indigo + Tambari Crest */}
+      <div className="relative mb-6 overflow-hidden rounded-2xl bg-[#183153] border border-[#0F223D] p-5 text-left text-[#FAF8F4]">
+        <div className="pointer-events-none absolute -right-4 -bottom-4 h-24 w-24 text-[#FAF8F4] opacity-15">
+          <ArewaKnot className="h-full w-full" accentClassName="opacity-30" />
+        </div>
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-emerald-200">
+            <TambariSeal className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">
+              Starter Storefront Ready
+            </p>
+            <p className="mt-0.5 text-xs text-slate-200/85">
+              Sell free forever with zero monthly fees — upgrade anytime as volume grows.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Progress bar */}
-      <div className="mb-8">
+      <div className="mb-7">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-bold text-emerald-600">Step {step} of {totalSteps}</span>
-          <span className="text-xs text-slate-400">{Math.round((step / totalSteps) * 100)}% complete</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0E6B47]">Step {step} of {totalSteps}</span>
+          <span className="text-xs text-[#5C6460] tabular-nums">{Math.round((step / totalSteps) * 100)}% complete</span>
         </div>
-        <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-500 transition-all duration-500 ease-out"
-            style={{ width: `${(step / totalSteps) * 100}%` }}
+        <div className="h-1.5 w-full rounded-full bg-[#E6E0D4] overflow-hidden">
+          <motion.div
+            className="h-full rounded-full bg-[#0E6B47]"
+            initial={false}
+            animate={{ width: `${(step / totalSteps) * 100}%` }}
+            transition={TELEGRAM_SPRING}
           />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="rounded-2xl border border-[#E6E0D4] bg-white p-7 sm:p-8 shadow-sm">
         {/* Step 1: Welcome + Store Details */}
         {step === 1 && (
           <div className="space-y-6">
             <div className="text-center">
-              <div className="inline-flex items-center justify-center rounded-full bg-emerald-100 p-4 mb-4">
-                <BuildingStorefrontIcon className="h-8 w-8 text-emerald-600" />
+              <div className="inline-flex items-center justify-center rounded-2xl bg-[#E7F3ED] border border-[#0E6B47]/15 p-3.5 mb-4 text-[#0E6B47]">
+                <BuildingStorefrontIcon className="h-7 w-7" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900">Welcome to Vendle, {user.name.split(' ')[0]}! 🎉</h2>
-              <p className="mt-2 text-sm text-slate-500">
-                Let&apos;s get your store ready. Set your store name, link, and contact details here (you can change them later).
+              <h2 className={`${lusitana.className} text-2xl font-bold text-[#141917]`}>Welcome to Vendle, {user.name.split(' ')[0]}</h2>
+              <p className="mt-1.5 text-sm text-[#5C6460]">
+                Set your store name, link, and contact details to get started.
               </p>
             </div>
 
-            <div className="space-y-4 rounded-xl bg-slate-50 p-5">
+            <div className="space-y-4 rounded-xl bg-[#FAF8F4] border border-[#E6E0D4]/70 p-5">
               <div className="grid gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Store Name</label>

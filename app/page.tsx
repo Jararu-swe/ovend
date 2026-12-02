@@ -24,7 +24,7 @@ import {
   MudclothStar,
   Tambari,
 } from "@/app/ui/landing-patterns";
-import { AnimatedBackground } from "@/app/ui/animated-background";
+import { TambariBackdrop } from "@/app/ui/patterns/tambari-backdrop";
 import {
   FadeInUp,
   StaggerContainer,
@@ -32,40 +32,42 @@ import {
   ParallaxScroll,
 } from "@/app/ui/scroll-animations";
 import { HorizontalScrollStory } from "@/app/ui/horizontal-scroll-story";
-import { MouseTrailer } from "@/app/ui/mouse-trailer";
 import VendleLogo from "@/app/ui/vendle-logo";
 import FAQ from "@/app/ui/faq";
 import ScrollToTop from "@/app/ui/scroll-to-top";
 
 export default async function Page() {
-  // Hot reload trigger once more
-  // Fetch featured stores for the showcase section
   const allStores = await fetchAllPublicStores();
   const featuredStores = allStores.slice(0, 4);
 
   return (
-    <main className="min-h-screen bg-[#FDFBF7] text-slate-900 selection:bg-emerald-200">
-      <MouseTrailer />
+    <main className="min-h-screen bg-[#FAF8F4] text-[#141917] selection:bg-[#0E6B47]/15">
       <ScrollToTop />
       {/* Top navigation */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-[#FDFBF7]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-[#E6E0D4] bg-[#FAF8F4]/90 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-4 md:px-12">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
             <VendleLogo />
-            <span className="hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold tracking-wide text-emerald-800 md:inline">
+            <span className="hidden rounded-full bg-[#E7F3ED] border border-[#0E6B47]/15 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-[#0E6B47] md:inline">
               NIGERIA
             </span>
           </Link>
           <div className="flex items-center gap-3 md:gap-6 text-xs md:text-sm font-medium">
             <Link
+              href="/pricing"
+              className="hidden sm:inline-block text-[#5C6460] hover:text-[#141917] transition-colors"
+            >
+              Pricing
+            </Link>
+            <Link
               href="/login"
-              className="relative z-20 pointer-events-auto text-slate-600 hover:text-emerald-700 transition-colors"
+              className="relative z-20 pointer-events-auto text-[#5C6460] hover:text-[#0E6B47] transition-colors"
             >
               Sign in
             </Link>
             <Link
               href="/signup"
-              className="relative z-20 pointer-events-auto inline-flex items-center gap-1.5 md:gap-2 rounded-full bg-slate-900 px-4 md:px-5 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-emerald-600 hover:-translate-y-0.5"
+              className="relative z-20 pointer-events-auto inline-flex items-center gap-1.5 md:gap-2 rounded-full bg-[#141917] px-4 md:px-5 py-2 text-xs font-semibold text-[#FAF8F4] transition-colors hover:bg-[#0E6B47] active:scale-[0.98]"
             >
               <span className="hidden sm:inline">Get started free</span>
               <span className="sm:hidden">Start</span>
@@ -76,93 +78,81 @@ export default async function Page() {
       </header>
 
       {/* Hero section */}
-      <section className="relative overflow-hidden px-5 pt-4 pb-16 sm:px-6 md:px-12 md:pt-8 md:pb-32 lg:pt-12 lg:pb-40 bg-slate-100">
-        {/* Background Patterns with Parallax */}
-        <ParallaxScroll offset={60} className="absolute inset-0 z-0">
-          <MudclothPattern opacity={0.5} />
-          <AnimatedBackground />
-        </ParallaxScroll>
+      <section className="relative overflow-hidden px-5 pt-8 pb-20 sm:px-6 md:px-12 md:pt-12 md:pb-32 lg:pt-16 lg:pb-36 bg-[#FAF8F4] border-b border-[#E6E0D4]">
+        <TambariBackdrop variant="hero" animateSeal />
 
         <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 sm:gap-12 md:gap-16 md:flex-row md:items-center z-10">
-          <div className="flex flex-1 flex-col gap-5 sm:gap-6 md:gap-8">
-            <FadeInUp delay={0.1}>
-              <div className="inline-flex items-center gap-2">
-                <span className="h-[1.5px] w-5 sm:w-6 md:w-8 bg-emerald-500 rounded-full"></span>
-                <p className="text-[9px] sm:text-[10px] md:text-xs font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.25em] text-emerald-700">
-                  Built for African Commerce
+          <div className="flex flex-1 flex-col gap-5 sm:gap-6 md:gap-7">
+            <FadeInUp delay={0.05}>
+              <div className="inline-flex items-center gap-2.5">
+                <span className="h-[1.5px] w-6 bg-[#0E6B47] rounded-full"></span>
+                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-[#0E6B47]">
+                  Built for Nigerian Commerce
                 </p>
               </div>
             </FadeInUp>
 
-            <FadeInUp delay={0.2}>
+            <FadeInUp delay={0.1}>
               <h1
-                className={`${lusitana.className} text-[2rem] leading-[1.15] sm:text-[2.5rem] sm:leading-[1.1] font-bold text-slate-900 md:text-5xl lg:text-6xl xl:text-7xl tracking-tight`}
+                className={`${lusitana.className} text-[2.1rem] leading-[1.12] sm:text-[2.75rem] font-bold text-[#141917] md:text-5xl lg:text-6xl xl:text-[4.25rem] tracking-tight`}
               >
                 Turn your{" "}
-                <span className="relative inline-block whitespace-nowrap">
-                  <span className="relative z-10 text-emerald-600">
-                    social media
-                  </span>
-                  <span className="absolute bottom-0 sm:bottom-0.5 md:bottom-1 left-0 -z-10 h-[6px] sm:h-2 md:h-3 w-full bg-emerald-200/60 skew-x-[-15deg]"></span>
+                <span className="text-[#0E6B47] italic font-medium">
+                  social media
                 </span>{" "}
-                into a global storefront.
+                into a lasting storefront.
               </h1>
             </FadeInUp>
 
-            <FadeInUp delay={0.3}>
-              <p className="max-w-xl text-[15px] sm:text-base leading-[1.6] sm:leading-relaxed text-slate-600 md:text-lg">
-                Vendle helps online vendors instantly create beautiful online
-                stores, process secure payments, and manage orders from a single
-                mobile dashboard. Setup takes less than 3 minutes.
+            <FadeInUp delay={0.15}>
+              <p className="max-w-xl text-[15px] sm:text-base leading-[1.65] text-[#5C6460] md:text-lg">
+                Create an organized online storefront, collect secure Paystack
+                payments, and manage every order from one clean mobile dashboard.
               </p>
             </FadeInUp>
 
-            <FadeInUp delay={0.4}>
-              <div className="flex flex-col gap-3 mt-1 sm:mt-2">
+            <FadeInUp delay={0.2}>
+              <div className="flex flex-col sm:flex-row gap-3 mt-1 sm:mt-2">
                 <Link
                   href="/signup"
-                  className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-6 py-3.5 sm:px-8 sm:py-4 text-[15px] sm:text-sm font-bold tracking-wide text-white shadow-lg shadow-emerald-500/25 transition-all active:scale-[0.98] sm:hover:-translate-y-1 sm:hover:bg-emerald-500 sm:hover:shadow-xl sm:hover:shadow-emerald-500/40 md:text-base"
+                  className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#0E6B47] px-7 py-3.5 text-sm font-semibold text-white transition-colors active:scale-[0.98] hover:bg-[#094D33]"
                 >
                   <span>Launch Your Store</span>
-                  <ArrowRightIcon className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" />
+                  <ArrowRightIcon className="h-4 w-4 stroke-[2.2]" />
                 </Link>
                 <Link
                   href="/explore"
-                  className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full border-2 border-slate-900 bg-transparent px-6 py-3.5 sm:px-8 sm:py-4 text-[15px] sm:text-sm font-bold tracking-wide text-slate-900 transition-all active:scale-[0.98] sm:hover:bg-slate-900 sm:hover:text-white md:text-base"
+                  className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full border border-[#141917] bg-transparent px-7 py-3.5 text-sm font-semibold text-[#141917] transition-colors active:scale-[0.98] hover:bg-[#141917] hover:text-[#FAF8F4]"
                 >
-                  <MagnifyingGlassIcon className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" />
+                  <MagnifyingGlassIcon className="h-4 w-4 stroke-[2.2]" />
                   <span>Explore Vendors</span>
                 </Link>
               </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 text-[11px] sm:text-xs md:text-[13px] font-medium text-slate-500 mt-4 sm:mt-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 text-xs font-medium text-[#5C6460] mt-5">
                 <span className="flex items-center gap-1.5">
-                  <span className="text-emerald-500 text-sm">✓</span> 
+                  <span className="text-[#0E6B47]">✓</span>
                   <span>Zero coding required</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-emerald-500 text-sm">✓</span> 
-                  <span>Mobile-first design</span>
+                  <span className="text-[#0E6B47]">✓</span>
+                  <span>Free Starter tier</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-emerald-500 text-sm">✓</span> 
-                  <span>Unified social links</span>
+                  <span className="text-[#0E6B47]">✓</span>
+                  <span>Direct bank settlements</span>
                 </span>
               </div>
-
             </FadeInUp>
           </div>
 
           <FadeInUp
-            delay={0.5}
+            delay={0.25}
             className="flex flex-1 justify-center md:justify-end lg:ml-12 relative"
           >
-            {/* Dashboard Screenshot */}
-            <div className="relative w-full max-w-[220px] md:max-w-[260px] lg:max-w-[280px]">
-              <div className="absolute inset-0 bg-emerald-600 rounded-[2.5rem] rotate-3 scale-105 opacity-10 transition-transform duration-700 hover:rotate-6"></div>
-              <div className="absolute inset-0 bg-slate-900 rounded-[2.5rem] -rotate-2 scale-105 opacity-10 transition-transform duration-700 hover:-rotate-4"></div>
-
-              <div className="relative rounded-[2.5rem] overflow-hidden border-8 border-white shadow-2xl ring-1 ring-slate-200 hover:-translate-y-2 transition-transform duration-500">
+            {/* Dashboard Screenshot in Crisp Framed Border */}
+            <div className="relative w-full max-w-[230px] md:max-w-[270px] lg:max-w-[290px]">
+              <div className="relative rounded-[2.25rem] overflow-hidden border-[6px] border-white shadow-xl ring-1 ring-[#E6E0D4]">
                 <Image
                   src="/images/hero-storefront.png"
                   alt="Vendle Dashboard"
@@ -747,108 +737,80 @@ export default async function Page() {
       <FAQ />
 
       {/* Marketing / Social Proof CTA */}
-      <section className="relative bg-[#0A1110] text-white py-32 md:py-48 px-6 md:px-12 overflow-hidden border-t border-slate-800">
-        <div className="absolute inset-0 opacity-[0.03]">
-          <MudclothPattern />
-        </div>
+      <section className="relative bg-[#183153] text-[#FAF8F4] py-28 md:py-40 px-6 md:px-12 overflow-hidden border-t border-[#0F223D]">
+        <TambariBackdrop variant="auth-indigo" />
 
         <div className="mx-auto max-w-5xl relative z-10 text-center flex flex-col items-center">
           <FadeInUp>
-            <div className="inline-flex items-center gap-3 mb-8">
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]"></span>
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-emerald-400">
-                Join the movement
+            <div className="inline-flex items-center gap-2.5 mb-6 text-emerald-300">
+              <ArewaSymbol className="h-4 w-4" />
+              <p className="text-xs font-bold uppercase tracking-[0.2em]">
+                Start Selling Today
               </p>
             </div>
           </FadeInUp>
 
-          <FadeInUp delay={0.1}>
+          <FadeInUp delay={0.08}>
             <h2
-              className={`${lusitana.className} text-5xl md:text-7xl lg:text-8xl font-bold leading-[1.05] tracking-tight mb-8 text-white`}
+              className={`${lusitana.className} text-4xl md:text-6xl lg:text-7xl font-bold leading-[1.06] tracking-tight mb-6 text-[#FAF8F4]`}
             >
-              Sell anything, <br />
-              <span className="text-emerald-400 italic font-medium">
-                to anyone,
+              Sell cleanly, <br />
+              <span className="text-emerald-300 italic font-medium">
+                settle directly,
               </span>{" "}
-              anywhere.
+              scale anywhere.
             </h2>
           </FadeInUp>
 
-          <FadeInUp delay={0.2}>
-            <p className="text-xl md:text-2xl text-slate-400 max-w-2xl mx-auto mb-12 font-light leading-relaxed">
-              Take control of your business with a premium digital storefront
-              that converts your followers into loyal customers.
+          <FadeInUp delay={0.14}>
+            <p className="text-lg md:text-xl text-slate-200/85 max-w-2xl mx-auto mb-10 leading-relaxed">
+              Launch a structured storefront that turns social followers into verified orders.
             </p>
           </FadeInUp>
 
-          <FadeInUp delay={0.3}>
+          <FadeInUp delay={0.2}>
             <Link
               href="/signup"
-              className="pointer-events-auto inline-flex items-center justify-center gap-3 rounded-full bg-emerald-500 px-10 py-5 text-lg font-bold text-slate-900 transition-all hover:bg-emerald-400 hover:scale-105 hover:shadow-[0_0_40px_rgba(16,185,129,0.3)]"
+              className="pointer-events-auto inline-flex items-center justify-center gap-3 rounded-full bg-[#FAF8F4] px-9 py-4 text-base font-bold text-[#141917] transition-colors hover:bg-white active:scale-[0.98]"
             >
               <span>Create your store free</span>
-              <ArrowRightIcon className="h-5 w-5 stroke-[2.5]" />
+              <ArrowRightIcon className="h-4 w-4 stroke-[2.5]" />
             </Link>
           </FadeInUp>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200/60 bg-[#FDFBF7] relative overflow-hidden">
-        {/* Mudcloth Pattern Watermark */}
-        <div className="absolute inset-0 opacity-[0.02] pointer-events-none text-slate-900">
-          <MudclothPattern />
-        </div>
-
-        {/* Subtle background element */}
-        <div className="absolute bottom-0 right-0 translate-y-1/2 translate-x-1/3 opacity-[0.03] pointer-events-none text-slate-900">
-          <ArewaSymbol className="w-96 h-96" />
-        </div>
-
-        <div className="relative z-10 mx-auto max-w-7xl px-6 py-16 md:px-12">
+      <footer className="border-t border-[#E6E0D4] bg-[#FAF8F4] relative overflow-hidden">
+        <div className="relative z-10 mx-auto max-w-7xl px-6 py-14 md:px-12">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-10">
             <div>
-              <VendleLogo className="mb-4" />
-              <p className="mt-4 text-sm leading-relaxed text-slate-500 max-w-sm font-medium">
-                Sell online with a beautiful storefront.
+              <VendleLogo className="mb-3" />
+              <p className="mt-3 text-sm leading-relaxed text-[#5C6460] max-w-sm">
+                Digital storefronts built for independent Nigerian merchants.
               </p>
             </div>
-            <div className="flex flex-wrap gap-x-8 gap-y-4 text-sm font-bold text-slate-700">
-              <Link
-                href="/explore"
-                className="hover:text-emerald-600 transition-colors"
-              >
+            <div className="flex flex-wrap gap-x-8 gap-y-4 text-sm font-semibold text-[#141917]">
+              <Link href="/explore" className="hover:text-[#0E6B47] transition-colors">
                 Explore
               </Link>
-              <Link
-                href="/pricing"
-                className="hover:text-emerald-600 transition-colors"
-              >
+              <Link href="/pricing" className="hover:text-[#0E6B47] transition-colors">
                 Pricing
               </Link>
-              <Link
-                href="/help"
-                className="hover:text-emerald-600 transition-colors"
-              >
+              <Link href="/help" className="hover:text-[#0E6B47] transition-colors">
                 Help
               </Link>
             </div>
           </div>
-          <div className="mt-16 border-t border-slate-200/60 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-medium text-slate-500">
+          <div className="mt-12 border-t border-[#E6E0D4] pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-medium text-[#5C6460]">
             <div>
               &copy; {new Date().getFullYear()} Vendle. Built in Nigeria.
             </div>
             <div className="flex gap-6">
-              <Link
-                href="/privacy"
-                className="hover:text-slate-900 transition-colors"
-              >
+              <Link href="/privacy" className="hover:text-[#141917] transition-colors">
                 Privacy
               </Link>
-              <Link
-                href="/terms"
-                className="hover:text-slate-900 transition-colors"
-              >
+              <Link href="/terms" className="hover:text-[#141917] transition-colors">
                 Terms
               </Link>
             </div>

@@ -19,6 +19,7 @@ import {
   getBorderRadiusClass,
 } from "@/app/lib/utils";
 import { createOrder, validateDiscountAction } from "@/app/lib/actions";
+import { StorefrontTambariLayer } from "@/app/ui/patterns/custom-store-tambari";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 
@@ -40,6 +41,13 @@ import { StoreAvailabilityBanner } from "@/app/ui/store/store-availability-badge
 import StoreIcon from "@/app/ui/store/storefront-icons";
 import { CldImage } from "next-cloudinary";
 import { generateCSSCustomProperties } from "@/app/lib/customization-helpers";
+import {
+  getReadableTextColor,
+  ensureSurfaceTextContrast,
+  getAdaptiveGlassSurface,
+  getMutedTextColor,
+  isDarkColor,
+} from "@/app/lib/color-contrast";
 
 /** Safely parse JSON with a fallback. */
 function safeParse<T>(json: string | null | undefined, fallback: T): T {
@@ -53,65 +61,7 @@ function safeParse<T>(json: string | null | undefined, fallback: T): T {
 
 /** Helper function to get button styling based on theme */
 function useButtonProps(theme: StoreTheme) {
-  const radiusClass =
-    theme.button_radius === "sharp"
-      ? "rounded-none"
-      : theme.button_radius === "pill"
-        ? "rounded-full"
-        : "rounded-xl";
-
-  const style = (() => {
-    switch (theme.button_style) {
-      case "outline":
-        return {
-          border: `2px solid ${theme.primary_color}`,
-          color: theme.primary_color,
-          backgroundColor: "transparent",
-        };
-      case "soft":
-        return {
-          backgroundColor: `${theme.primary_color}18`,
-          color: theme.primary_color,
-          border: "none",
-        };
-      case "glass":
-        return {
-          backgroundColor: `${theme.surface_color || "#fff"}cc`,
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          border: `1px solid ${theme.border_color || "#e2e8f0"}`,
-          color: theme.primary_color,
-        };
-      default:
-        return {
-          backgroundColor: theme.primary_color,
-          color: "#ffffff",
-          border: "none",
-        };
-    }
-  })();
-
-  const hover = (() => {
-    switch (theme.animation_style) {
-      case "zoom":
-        return "hover:scale-105 active:scale-95";
-      case "slide":
-        return "hover:-translate-y-1 active:translate-y-0";
-      case "bounce":
-        return "hover:-translate-y-1.5 hover:scale-[1.03] active:scale-95";
-      case "fade":
-        return "hover:opacity-80 active:opacity-60";
-      default:
-        return "hover:opacity-90";
-    }
-  })();
-
-  return {
-    radiusClass,
-    style,
-    hover,
-    className: `transition-all duration-300 ${radiusClass} ${hover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2`,
-  };
+  return getButtonStyles(theme as any);
 }
 
 export default function Storefront({
@@ -374,6 +324,10 @@ export default function Storefront({
       outfit: "Outfit",
       dmSans: "DM+Sans",
       spaceGrotesk: "Space+Grotesk",
+      lusitana: "Lusitana",
+      plusJakarta: "Plus+Jakarta+Sans",
+      cormorant: "Cormorant+Garamond",
+      syne: "Syne",
     };
     const fonts = new Set([activeTheme.font_family, activeTheme.heading_font]);
     fonts.forEach((f) => {
@@ -475,8 +429,11 @@ export default function Storefront({
         <StoreIcon name="cart" theme={activeTheme} className="h-5 w-5" />
         {cartCount > 0 && (
           <span
-            className="ml-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-[10px] font-black text-white shadow-sm ring-1 ring-white/20"
-            style={{ backgroundColor: activeTheme.primary_color }}
+            className="ml-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-[10px] font-black shadow-sm ring-1 ring-white/20"
+            style={{
+              backgroundColor: activeTheme.primary_color,
+              color: getReadableTextColor(activeTheme.primary_color),
+            }}
           >
             {cartCount}
           </span>
@@ -521,7 +478,7 @@ export default function Storefront({
           : "transparent",
         // For transparent headers with no frame, add a subtle backdrop
         ...(isTransparentHeader && !hasLogoFrame ? transparentFrameStyle : {}),
-        color: "#ffffff",
+        color: hasLogoFrame ? getReadableTextColor(activeTheme.primary_color) : "#ffffff",
         // Ensure minimum size even for frameless logos
         minWidth: "2.5rem",
         minHeight: "2.5rem",
@@ -1213,7 +1170,13 @@ export default function Storefront({
                 >
                   {activeTheme.show_product_images && (
                     <div
-                      className={`${imageAspectClass} relative flex items-center justify-center bg-slate-50 text-slate-200 overflow-hidden`}
+                      className={`${imageAspectClass} relative flex items-center justify-center overflow-hidden`}
+                      style={{
+                        backgroundColor: isDarkColor(activeTheme.surface_color)
+                          ? "rgba(255,255,255,0.04)"
+                          : "#f8fafc",
+                        color: getMutedTextColor(activeTheme.surface_color),
+                      }}
                     >
                       {product.image_url ? (
                         <Image
@@ -1239,9 +1202,10 @@ export default function Storefront({
                       <div className="absolute top-3 left-3 flex flex-col gap-2 items-start">
                         {isOnSale && !isOutOfStock && (
                           <span
-                            className="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm"
+                            className="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm"
                             style={{
                               backgroundColor: activeTheme.accent_color,
+                              color: getReadableTextColor(activeTheme.accent_color),
                             }}
                           >
                             Sale
@@ -1316,20 +1280,35 @@ export default function Storefront({
                       {product.name}
                     </h4>
                     {activeTheme.show_product_description && (
-                      <p className="text-xs text-slate-500 line-clamp-2 min-h-[2rem]">
+                      <p
+                        className="text-xs line-clamp-2 min-h-[2rem]"
+                        style={{ color: getMutedTextColor(activeTheme.surface_color) }}
+                      >
                         {product.description}
                       </p>
                     )}
-                    <div className="mt-4 flex items-end justify-between pt-4 border-t border-slate-50">
+                    <div
+                      className="mt-4 flex items-end justify-between pt-4 border-t"
+                      style={{ borderColor: activeTheme.border_color || "#f1f5f9" }}
+                    >
                       <div className="flex flex-col">
                         {isOnSale && (
-                          <span className="text-xs text-slate-400 line-through mb-0.5">
+                          <span
+                            className="text-xs line-through mb-0.5 opacity-70"
+                            style={{ color: getMutedTextColor(activeTheme.surface_color) }}
+                          >
                             {formatCurrency(product.compare_at_price!)}
                           </span>
                         )}
                         <p
                           className="text-lg font-bold"
-                          style={{ color: activeTheme.primary_color }}
+                          style={{
+                            color: ensureSurfaceTextContrast(
+                              activeTheme.primary_color,
+                              activeTheme.surface_color || activeTheme.background_color,
+                              4.5,
+                            ),
+                          }}
                         >
                           {formatCurrency(product.price)}
                         </p>
@@ -1541,7 +1520,7 @@ export default function Storefront({
         `}</style>
       )}
       <div
-        className={`min-h-screen ${fontSizeClass} transition-opacity duration-500 ease-in-out ${fontsLoaded ? "opacity-100" : "opacity-0"}`}
+        className={`relative min-h-screen overflow-x-hidden ${fontSizeClass} transition-opacity duration-500 ease-in-out ${fontsLoaded ? "opacity-100" : "opacity-0"}`}
         style={
           {
             "--color-primary": activeTheme.primary_color,
@@ -1556,7 +1535,9 @@ export default function Storefront({
           } as React.CSSProperties
         }
       >
-        <div className={availability.state === "closed" ? "pt-14" : ""}>
+        <StorefrontTambariLayer theme={activeTheme} />
+
+        <div className={`relative z-10 ${availability.state === "closed" ? "pt-14" : ""}`}>
           <DynamicNav
             vendor={vendor}
             theme={activeTheme}
@@ -1567,7 +1548,7 @@ export default function Storefront({
           />
         </div>
 
-        <div className={`mx-auto w-full px-4 ${layoutWidthClass}`}>
+        <div className={`relative z-10 mx-auto w-full px-4 ${layoutWidthClass}`}>
           <StoreAvailabilityBanner
             availability={availability}
             borderColor={activeTheme.border_color || "#e2e8f0"}
@@ -1576,7 +1557,7 @@ export default function Storefront({
         </div>
 
         <main
-          className={`mx-auto px-4 pb-32 ${layoutWidthClass} ${
+          className={`relative z-10 mx-auto px-4 pb-32 ${layoutWidthClass} ${
             availability.state === "closed" ? "pt-14" : ""
           } ${
             [
@@ -1606,7 +1587,7 @@ export default function Storefront({
         </main>
 
         {/* ─── Branded Store Footer ─── */}
-        <footer className={`mx-auto px-4 pb-24 pt-8 ${layoutWidthClass}`}>
+        <footer className={`relative z-10 mx-auto px-4 pb-24 pt-8 ${layoutWidthClass}`}>
           <div
             className="border-t pt-8 flex flex-col items-center gap-3 text-center"
             style={{ borderColor: activeTheme.border_color || "#e2e8f0" }}
@@ -1655,7 +1636,7 @@ export default function Storefront({
             >
               <button
                 onClick={() => setIsCartOpen(true)}
-                className={`flex w-full items-center justify-center p-4 font-bold text-white shadow-2xl ${getButtonStyles(activeTheme).className}`}
+                className={`flex w-full items-center justify-center p-4 font-bold shadow-2xl ${getButtonStyles(activeTheme).className}`}
                 style={{
                   ...getButtonStyles(activeTheme).style,
                   ["--tw-ring-color" as any]: activeTheme.primary_color,
@@ -1680,30 +1661,36 @@ export default function Storefront({
           activeTheme.show_mobile_checkout_bar && (
             <div className="fixed bottom-0 left-0 right-0 z-30 p-4 sm:hidden">
               <div
-                className="flex items-center justify-between gap-4 p-3 pr-2 pl-4 shadow-2xl backdrop-blur-xl border border-white/20 rounded-full bg-white/90"
+                className="flex items-center justify-between gap-4 p-3 pr-2 pl-4 shadow-2xl backdrop-blur-xl border rounded-full"
                 style={{
-                  ...(activeTheme.glass_effect
-                    ? {
-                        backdropFilter: "blur(16px)",
-                        backgroundColor: "rgba(255,255,255,0.7)",
-                      }
-                    : {}),
+                  borderColor: activeTheme.border_color || "rgba(255,255,255,0.2)",
+                  backgroundColor: getAdaptiveGlassSurface(
+                    activeTheme.surface_color || "#ffffff",
+                    activeTheme.glass_effect ? 0.78 : 0.94,
+                  ),
                 }}
               >
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-wider opacity-75"
+                    style={{ color: getMutedTextColor(activeTheme.surface_color) }}
+                  >
                     Total
                   </span>
-                  <span className="text-base font-black text-slate-900">
+                  <span
+                    className="text-base font-black"
+                    style={{ color: activeTheme.heading_color || activeTheme.text_color }}
+                  >
                     {formatCurrency(cartTotal)}
                   </span>
                 </div>
                 <button
                   onClick={() => setIsCartOpen(true)}
-                  className={`flex items-center gap-2 px-6 py-2.5 font-bold text-white ${btnProps.className}`}
+                  className={`flex items-center gap-2 px-6 py-2.5 font-bold ${btnProps.className}`}
                   style={{
                     ...btnProps.style,
                     backgroundColor: activeTheme.primary_color,
+                    color: getReadableTextColor(activeTheme.primary_color),
                   }}
                 >
                   Checkout
