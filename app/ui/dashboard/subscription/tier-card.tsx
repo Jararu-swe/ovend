@@ -67,28 +67,6 @@ export default function TierCard({
     }
 
     if (isHigherTier) {
-      if (canStartTrial && plan.price_kobo > 0) {
-        return (
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => onStartTrial(plan.tier)}
-              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-colors"
-              aria-label={`Start 14-day trial for ${plan.name} tier`}
-            >
-              Start 14-Day Trial
-            </button>
-            <button
-              type="button"
-              onClick={() => onUpgrade(plan.tier)}
-              className="w-full py-2 px-4 border border-emerald-500 text-emerald-700 hover:bg-emerald-50 text-sm font-medium rounded-xl transition-colors"
-            >
-              Pay Now ({getPricingDisplay()})
-            </button>
-          </div>
-        );
-      }
-
       return (
         <button
           type="button"

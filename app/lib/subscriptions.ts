@@ -234,8 +234,14 @@ export async function getVendorSubscription(vendorId: string): Promise<VendorSub
     trialDaysRemaining = Math.max(0, Math.ceil((expiresAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
   }
   
-  // Determine effective subscription status
-  const effectiveStatus: SubscriptionStatus = isTrialExpired ? 'inactive' : (user.subscription_status as SubscriptionStatus);
+  // Determine effective subscription status (free Starter plan is always active)
+  const effectiveStatus: SubscriptionStatus =
+    effectiveTier === 'starter' &&
+    (isTrialExpired || user.subscription_status === 'inactive' || !user.subscription_status || isPaidExpired)
+      ? 'active'
+      : isTrialExpired
+        ? 'inactive'
+        : (user.subscription_status as SubscriptionStatus);
 
   return {
     tier: effectiveTier,
@@ -649,12 +655,13 @@ export async function processSubscriptionLifecycle(): Promise<{
     }
   }
 
-  // 2. Transition expired trials to free Starter tier
+  // 2. Transition any legacy expired trials to free Starter tier
   const expiredTrials = await sql<{ id: string; subscription_tier: string }[]>`
     UPDATE users
     SET
       subscription_tier = 'starter',
-      subscription_status = 'inactive',
+      subscription_status = 'active',
+      subscription_expires_at = NULL,
       subscription_updated_at = CURRENT_TIMESTAMP
     WHERE role = 'vendor'
       AND subscription_status = 'trial'
@@ -670,12 +677,13 @@ export async function processSubscriptionLifecycle(): Promise<{
     `;
   }
 
-  // 3. Transition past_due accounts older than 7-day grace period to Starter
+  // 3. Transition past_due accounts older than 7-day grace period to free Starter tier
   const expiredGrace = await sql<{ id: string }[]>`
     UPDATE users
     SET
       subscription_tier = 'starter',
-      subscription_status = 'inactive',
+      subscription_status = 'active',
+      subscription_expires_at = NULL,
       subscription_updated_at = CURRENT_TIMESTAMP
     WHERE role = 'vendor'
       AND subscription_status = 'past_due'
@@ -691,12 +699,13 @@ export async function processSubscriptionLifecycle(): Promise<{
     `;
   }
 
-  // 4. Transition cancelled paid plans whose period ended to Starter
+  // 4. Transition cancelled paid plans whose period ended to free Starter tier
   const expiredCancelled = await sql<{ id: string }[]>`
     UPDATE users
     SET
       subscription_tier = 'starter',
-      subscription_status = 'inactive',
+      subscription_status = 'active',
+      subscription_expires_at = NULL,
       subscription_updated_at = CURRENT_TIMESTAMP
     WHERE role = 'vendor'
       AND subscription_status = 'cancelled'

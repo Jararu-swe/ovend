@@ -6,8 +6,6 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from '@/app/lib/rate-l
 
 const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
-const TRIAL_DAYS = 7;
-
 const RegisterSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address'),
@@ -54,6 +52,9 @@ export async function POST(req: NextRequest) {
     // Ensure subscription columns exist (older DBs)
     try {
       await sql.unsafe(
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_tier VARCHAR(20) NOT NULL DEFAULT 'starter'`,
+      );
+      await sql.unsafe(
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_status VARCHAR(20) NOT NULL DEFAULT 'inactive'`,
       );
       await sql.unsafe(`ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_expires_at TIMESTAMPTZ DEFAULT NULL`);
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
         password,
         store_slug,
         store_name,
+        subscription_tier,
         subscription_status,
         subscription_expires_at,
         subscription_updated_at
@@ -86,8 +88,9 @@ export async function POST(req: NextRequest) {
         ${hashedPassword},
         ${storeSlug},
         ${storeName},
-        'trial',
-        (CURRENT_TIMESTAMP + (${TRIAL_DAYS} * INTERVAL '1 day')),
+        'starter',
+        'active',
+        NULL,
         CURRENT_TIMESTAMP
       )
     `;

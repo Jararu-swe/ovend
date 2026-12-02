@@ -49,19 +49,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             const passwordStr = crypto.randomUUID();
             const hashedPassword = await bcrypt.hash(passwordStr, 10);
 
-            // 7 day trial for new vendors
-            const subscriptionStatus = intendedRole === 'vendor' ? 'trial' : 'inactive';
-            const trialDays = 7;
+            // New vendors start directly on the free Starter plan (no free trial)
+            const subscriptionStatus = intendedRole === 'vendor' ? 'active' : 'inactive';
+
+            await sql.unsafe(
+              `ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_tier VARCHAR(20) NOT NULL DEFAULT 'starter'`,
+            );
 
             const [newUser] = await sql`
-              INSERT INTO users (name, email, password, role, subscription_status, subscription_expires_at)
+              INSERT INTO users (name, email, password, role, subscription_tier, subscription_status, subscription_expires_at)
               VALUES (
                 ${userName}, 
                 ${userEmail}, 
                 ${hashedPassword}, 
                 ${intendedRole},
+                'starter',
                 ${subscriptionStatus},
-                ${intendedRole === 'vendor' ? sql`(CURRENT_TIMESTAMP + (${trialDays} * INTERVAL '1 day'))` : null}
+                NULL
               )
               RETURNING id, whatsapp_number
             `;

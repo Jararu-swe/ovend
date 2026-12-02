@@ -11,7 +11,6 @@ import type { Metadata } from 'next';
 import { SubscriptionPayment } from '@/app/lib/definitions';
 
 // New subscription components
-import TrialBanner from '@/app/ui/dashboard/subscription/trial-banner';
 import GracePeriodWarning from '@/app/ui/dashboard/subscription/grace-period-warning';
 import CurrentPlanCard from '@/app/ui/dashboard/subscription/current-plan-card';
 import TierComparison from '@/app/ui/dashboard/subscription/tier-comparison';
@@ -120,12 +119,8 @@ export default async function BillingPage() {
       percentage: (productCount / subscription.plan.product_limit) * 100,
     };
 
-    // Determine if user can start a paid-tier trial (never had paid subscription and not currently active/trial/past_due)
-    const canStartTrial =
-      subscriptionPayments.length === 0 &&
-      subscription.status !== 'trial' &&
-      subscription.status !== 'active' &&
-      subscription.status !== 'past_due';
+    // Free trials have been removed — Starter is free forever, paid tiers require upgrading directly
+    const canStartTrial = false;
 
     return (
       <>
@@ -145,11 +140,6 @@ export default async function BillingPage() {
           <Suspense fallback={null}>
             <PaymentVerifier />
           </Suspense>
-
-          {/* Trial Banner - Only show if status is 'trial' */}
-          {subscription.status === 'trial' && (
-            <TrialBanner subscription={subscription} />
-          )}
 
           {/* Grace Period Warning - Only show if status is 'past_due' */}
           {subscription.status === 'past_due' && (

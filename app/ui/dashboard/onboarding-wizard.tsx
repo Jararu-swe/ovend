@@ -286,13 +286,13 @@ export default function OnboardingWizard({ user, hasProducts, hasWhatsApp }: Onb
         </Link>
       </div>
 
-      {/* Free Trial Banner */}
+      {/* Starter Plan Welcome Banner */}
       <div className="mb-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 p-4 text-center shadow-lg">
         <p className="text-sm font-bold text-white">
-          🎉 Your 7-day free trial has started!
+          🎉 Your free Starter store is ready!
         </p>
         <p className="mt-1 text-xs text-white/90">
-          Enjoy full access to all features. No credit card required.
+          Sell for free with no credit card required — upgrade anytime as your store grows.
         </p>
       </div>
 
